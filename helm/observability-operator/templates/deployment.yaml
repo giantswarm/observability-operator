@@ -113,6 +113,15 @@ spec:
         {{- end }}
         - --monitoring-mimir-remote-write-timeout={{ .mimirRemoteWriteTimeout }}
         {{- with .metricsDrop }}
+        {{- /* Fail the release on an invalid regex instead of the operator at startup. */}}
+        {{- range $name, $rule := . }}
+        {{- if $rule }}
+        {{- $_ := mustRegexMatch $rule.regex "" }}
+        {{- range $label, $regex := $rule.labels }}
+        {{- $_ := mustRegexMatch $regex "" }}
+        {{- end }}
+        {{- end }}
+        {{- end }}
         - {{ printf "--monitoring-metrics-drop=%s" (toJson .) | quote }}
         {{- end }}
         {{- with .ruler }}

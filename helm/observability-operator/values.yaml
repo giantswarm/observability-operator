@@ -150,16 +150,20 @@ monitoring:
   mimirRemoteWriteTimeout: "60s"
 
   # -- Named rules for series Alloy drops before remote-writing them to Mimir.
-  # Each rule drops the series whose metric name fully matches `regex`; `job` and `metricsPath`,
-  # when set, restrict it to series with exactly that `job` / `metrics_path` label.
+  # Each rule drops the series whose metric name fully matches `regex`. `labels`, when set,
+  # restricts it to series whose label values fully match the given regexes; external labels
+  # such as `cluster_id` and `cluster_type` are already set when the rules run. `tenants` lists
+  # the tenants whose remote write the rule applies to; empty means the default tenant only.
   # Rules are keyed by name so a configuration layer (shared-configs, then an installation's
   # configs repo) can add or replace one rule, or turn an inherited one off with
   # `enabled: false` or `null`, without restating the others. Empty drops nothing.
+  # See docs/cluster.md for how to check a rule before enabling it.
   # Example:
   #   metricsDrop:
   #     kubelet-go-runtime:
-  #       job: kubelet
-  #       metricsPath: /metrics
+  #       labels:
+  #         job: kubelet
+  #         metrics_path: /metrics
   #       regex: go_(gc|memstats)_.+|go_info
   metricsDrop: {}
 

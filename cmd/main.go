@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	// Import all Kubernetes client auth plugins (e.g. Azure, GCP, OIDC, etc.)
@@ -380,7 +381,7 @@ func parseFlags() (err error) {
 		"Timeout for Alloy Mimir remote write operations.")
 	var metricsDrop string
 	pflag.StringVar(&metricsDrop, flagMonitoringMetricsDrop, "",
-		"JSON object of named rules for series Alloy drops before remote write: {\"<name>\": {\"job\": \"\", \"metricsPath\": \"\", \"regex\": \"\", \"enabled\": true}}. Empty drops nothing.")
+		"JSON object of named rules for series Alloy drops before remote write: {\"<name>\": {\"regex\": \"\", \"labels\": {\"<label>\": \"<regex>\"}, \"tenants\": [], \"enabled\": true}}. Empty drops nothing.")
 	pflag.StringVar(&cfg.Logging.LokiMaxBackoffPeriod, flagLoggingLokiMaxBackoffPeriod, "10m",
 		"Maximum backoff period for Alloy Loki remote write retries.")
 	pflag.StringVar(&cfg.Logging.LokiRemoteTimeout, flagLoggingLokiRemoteTimeout, "60s",
@@ -436,7 +437,9 @@ func parseFlags() (err error) {
 	}
 
 	if metricsDrop != "" {
-		if err := json.Unmarshal([]byte(metricsDrop), &cfg.Monitoring.MetricsDrop); err != nil {
+		decoder := json.NewDecoder(strings.NewReader(metricsDrop))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&cfg.Monitoring.MetricsDrop); err != nil {
 			return fmt.Errorf("failed to parse --%s: %w", flagMonitoringMetricsDrop, err)
 		}
 	}

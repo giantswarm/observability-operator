@@ -3,7 +3,7 @@ package config
 import (
 	"fmt"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -30,24 +30,26 @@ type QueueConfig struct {
 	SampleAgeLimit    *string
 }
 
-// Labels a metrics drop rule matches on.
-const (
-	jobLabel         = "job"
-	metricsPathLabel = "metrics_path"
-	metricNameLabel  = "__name__"
-)
+// metricNameLabel is the label holding the metric name, which a rule's Regex matches.
+const metricNameLabel = "__name__"
+
+// labelNamePattern is the Prometheus label name syntax.
+var labelNamePattern = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
 // MetricsDropRule drops matching series in Alloy before they are remote-written to Mimir.
-// Job and MetricsPath, when set, restrict the rule to series with that exact job and
-// metrics_path label, so a metric name can be dropped for one exporter only.
+// All regexes are fully anchored, like any Prometheus relabel regex.
 type MetricsDropRule struct {
 	// Enabled set to false turns the rule off, so a configuration layer can disable a
 	// rule it inherits without restating the others. Unset means enabled.
-	Enabled     *bool  `json:"enabled,omitempty"`
-	Job         string `json:"job,omitempty"`
-	MetricsPath string `json:"metricsPath,omitempty"`
-	// Regex is matched against the metric name, fully anchored like any Prometheus relabel regex.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Labels restricts the rule to series whose label values match these regexes, for example
+	// {"job": "kubelet", "metrics_path": "/metrics"}. External labels such as cluster_id are
+	// already set when the rule runs. A regex that matches "" also matches series without the label.
+	Labels map[string]string `json:"labels,omitempty"`
+	// Regex is matched against the metric name.
 	Regex string `json:"regex"`
+	// Tenants the rule applies to. Empty means the default tenant only.
+	Tenants []string `json:"tenants,omitempty"`
 }
 
 // IsEnabled reports whether the rule applies. A nil rule is how a configuration layer
@@ -56,28 +58,60 @@ func (r *MetricsDropRule) IsEnabled() bool {
 	return r != nil && (r.Enabled == nil || *r.Enabled)
 }
 
+// AppliesTo reports whether the rule applies to the remote write of the given tenant.
+func (r *MetricsDropRule) AppliesTo(tenant, defaultTenant string) bool {
+	if len(r.Tenants) == 0 {
+		return tenant == defaultTenant
+	}
+	return slices.Contains(r.Tenants, tenant)
+}
+
+// labelNames returns the names in Labels, sorted so the rendered configuration is stable.
+func (r *MetricsDropRule) labelNames() []string {
+	names := make([]string, 0, len(r.Labels))
+	for name := range r.Labels {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names
+}
+
 // SourceLabels returns the relabel source labels, in the order RelabelRegex expects.
 func (r *MetricsDropRule) SourceLabels() []string {
-	labels := []string{}
-	if r.Job != "" {
-		labels = append(labels, jobLabel)
-	}
-	if r.MetricsPath != "" {
-		labels = append(labels, metricsPathLabel)
-	}
-	return append(labels, metricNameLabel)
+	return append(r.labelNames(), metricNameLabel)
 }
 
 // RelabelRegex returns the regex matched against SourceLabels joined with ";".
 func (r *MetricsDropRule) RelabelRegex() string {
 	parts := []string{}
-	if r.Job != "" {
-		parts = append(parts, regexp.QuoteMeta(r.Job))
-	}
-	if r.MetricsPath != "" {
-		parts = append(parts, regexp.QuoteMeta(r.MetricsPath))
+	for _, name := range r.labelNames() {
+		parts = append(parts, "(?:"+r.Labels[name]+")")
 	}
 	return strings.Join(append(parts, "(?:"+r.Regex+")"), ";")
+}
+
+func (r *MetricsDropRule) validate() error {
+	if r.Regex == "" {
+		return fmt.Errorf("regex is empty")
+	}
+	if _, err := regexp.Compile(r.Regex); err != nil {
+		return fmt.Errorf("invalid regex: %w", err)
+	}
+	for _, name := range r.labelNames() {
+		if name == metricNameLabel || !labelNamePattern.MatchString(name) {
+			return fmt.Errorf("invalid label name %q", name)
+		}
+		if r.Labels[name] == "" {
+			return fmt.Errorf("label %q: regex is empty", name)
+		}
+		if _, err := regexp.Compile(r.Labels[name]); err != nil {
+			return fmt.Errorf("label %q: invalid regex: %w", name, err)
+		}
+	}
+	if slices.Contains(r.Tenants, "") {
+		return fmt.Errorf("empty tenant")
+	}
+	return nil
 }
 
 // EnabledMetricsDropRuleNames returns the names of the enabled rules, sorted so the rendered
@@ -89,7 +123,7 @@ func (c MonitoringConfig) EnabledMetricsDropRuleNames() []string {
 			names = append(names, name)
 		}
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 	return names
 }
 
@@ -134,12 +168,8 @@ type MonitoringConfig struct {
 // Validate validates the monitoring configuration
 func (c MonitoringConfig) Validate() error {
 	for _, name := range c.EnabledMetricsDropRuleNames() {
-		rule := c.MetricsDrop[name]
-		if rule.Regex == "" {
-			return fmt.Errorf("metrics drop rule %q: regex is empty", name)
-		}
-		if _, err := regexp.Compile("^(?:" + rule.RelabelRegex() + ")$"); err != nil {
-			return fmt.Errorf("metrics drop rule %q: invalid regex: %w", name, err)
+		if err := c.MetricsDrop[name].validate(); err != nil {
+			return fmt.Errorf("metrics drop rule %q: %w", name, err)
 		}
 	}
 	return nil

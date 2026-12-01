@@ -293,19 +293,37 @@
                                 "type": "boolean",
                                 "description": "Set to false to turn the rule off. Unset means enabled."
                             },
-                            "job": {
-                                "type": "string",
-                                "description": "Only drop series with exactly this job label."
-                            },
-                            "metricsPath": {
-                                "type": "string",
-                                "description": "Only drop series with exactly this metrics_path label."
+                            "labels": {
+                                "type": "object",
+                                "description": "Label name to regex the label value must fully match, e.g. job: kubelet. External labels such as cluster_id are set before the rule runs.",
+                                "propertyNames": {
+                                    "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
+                                    "not": {
+                                        "const": "__name__"
+                                    }
+                                },
+                                "additionalProperties": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
                             },
                             "regex": {
                                 "type": "string",
+                                "minLength": 1,
                                 "description": "Regex fully matched against the metric name."
+                            },
+                            "tenants": {
+                                "type": "array",
+                                "description": "Tenants whose remote write the rule applies to. Empty means the default tenant only.",
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
                             }
                         },
+                        "required": [
+                            "regex"
+                        ],
                         "additionalProperties": false
                     }
                 },

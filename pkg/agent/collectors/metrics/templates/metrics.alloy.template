@@ -223,7 +223,7 @@ prometheus.remote_write "{{ . }}" {
       ca_pem = convert.nonsensitive(remote.kubernetes.secret.credentials.data["ca-bundle"])
     }
     {{- end }}
-    {{- range $.MetricsDropRules }}
+    {{- range index $.MetricsDropRules . }}
     // Metrics drop rule {{ .Name }}
     write_relabel_config {
       source_labels = {{ .SourceLabels }}

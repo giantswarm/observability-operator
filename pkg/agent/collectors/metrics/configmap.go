@@ -178,7 +178,7 @@ func (s *Service) generateAlloyConfig(ctx context.Context, cluster *clusterv1.Cl
 		VCenterPasswordKey           string
 		VCenterInsecureSkipVerifyKey string
 
-		MetricsDropRules []alloyDropRule
+		MetricsDropRules map[string][]alloyDropRule
 	}{
 		AlloySecretName:      apps.AlloyMetricsAppName,
 		AlloySecretNamespace: apps.AlloyNamespace,
@@ -231,7 +231,7 @@ func (s *Service) generateAlloyConfig(ctx context.Context, cluster *clusterv1.Cl
 		VCenterPasswordKey:           common.VCenterPasswordKey,
 		VCenterInsecureSkipVerifyKey: common.VCenterInsecureSkipVerifyKey,
 
-		MetricsDropRules: alloyDropRules(s.Config.Monitoring),
+		MetricsDropRules: alloyDropRules(s.Config.Monitoring, tenants, s.Config.DefaultTenant),
 	}
 
 	err = alloyConfigTemplate.Execute(&values, data)
@@ -262,19 +262,25 @@ type alloyDropRule struct {
 	Regex        string
 }
 
-func alloyDropRules(c config.MonitoringConfig) []alloyDropRule {
-	rules := []alloyDropRule{}
+// alloyDropRules returns, for each tenant, the enabled drop rules that apply to its remote write.
+func alloyDropRules(c config.MonitoringConfig, tenants []string, defaultTenant string) map[string][]alloyDropRule {
+	byTenant := map[string][]alloyDropRule{}
 	for _, name := range c.EnabledMetricsDropRuleNames() {
 		rule := c.MetricsDrop[name]
 		labels := []string{}
 		for _, l := range rule.SourceLabels() {
 			labels = append(labels, strconv.Quote(l))
 		}
-		rules = append(rules, alloyDropRule{
+		rendered := alloyDropRule{
 			Name:         name,
 			SourceLabels: "[" + strings.Join(labels, ", ") + "]",
 			Regex:        strconv.Quote(rule.RelabelRegex()),
-		})
+		}
+		for _, tenant := range tenants {
+			if rule.AppliesTo(tenant, defaultTenant) {
+				byTenant[tenant] = append(byTenant[tenant], rendered)
+			}
+		}
 	}
-	return rules
+	return byTenant
 }

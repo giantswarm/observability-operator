@@ -414,14 +414,15 @@ func TestGenerateMonitoringConfig(t *testing.T) {
 					},
 				},
 			},
-			tenants:                    []string{tenant1, tenant2},
+			tenants:                    []string{"giantswarm", tenant2},
 			goldenPath:                 filepath.Join("testdata", "monitoring-config.220.WC.metrics-drop.yaml"),
 			observabilityBundleVersion: semver.MustParse("2.2.0"),
 			monitoringEnabled:          true,
 			exemplarsEnabled:           true,
 			metricsDrop: map[string]*config.MetricsDropRule{
-				"kubelet-go-runtime": {Job: "kubelet", MetricsPath: "/metrics", Regex: `go_(gc|memstats)_.+|go_info`},
-				"cadvisor-pressure":  {Regex: `container_pressure_.+`},
+				// No tenants: the default tenant only.
+				"kubelet-go-runtime": {Labels: map[string]string{"job": "kubelet", "metrics_path": "/metrics"}, Regex: `go_(gc|memstats)_.+|go_info`},
+				"cadvisor-pressure":  {Regex: `container_pressure_.+`, Tenants: []string{tenant2}},
 				"switched-off":       {Regex: `kube_secret_owner`, Enabled: &[]bool{false}[0]},
 				"removed-by-layer":   nil,
 			},
