@@ -18,14 +18,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
+	"github.com/giantswarm/observability-operator/pkg/config"
 	"github.com/giantswarm/observability-operator/pkg/domain/organization"
 )
 
 const (
-	// JWTOrgMappingSecretName is the name of the Secret holding the Grafana org mapping for JWT authentication.
-	JWTOrgMappingSecretName = "grafana-mcp-org-mapping" // nolint:gosec // G101: Secret resource name, not a credential
-	// JWTOrgMappingSecretNamespace is the namespace of the Secret holding the Grafana org mapping for JWT authentication.
-	JWTOrgMappingSecretNamespace = "monitoring"
 	// JWTOrgMappingSecretKey is the Secret data key holding the Grafana org mapping.
 	JWTOrgMappingSecretKey = "orgMapping"
 	// JWTOrgMappingDeploymentName is the name of the Deployment of the Grafana instance reading the
@@ -37,15 +34,16 @@ const (
 )
 
 // ConfigureJWTOrgMappingSecret creates or updates the Secret holding the Grafana org mapping
-// derived from the provided organizations. The mapping is the same string as the org_mapping
-// written to the generic_oauth SSO settings. The organizations are sorted by ID, then name, so
-// the Secret only changes when the mapping does.
+// derived from the provided organizations. The Secret namespace and name come from the
+// JWTOrgMappingSecretNamespace and JWTOrgMappingSecretName of cfg. The mapping is the same
+// string as the org_mapping written to the generic_oauth SSO settings. The organizations are
+// sorted by ID, then name, so the Secret only changes when the mapping does.
 //
-// The grafana-mcp Grafana instance reads it as GF_AUTH_JWT_ORG_MAPPING. Grafana reads that
-// value at startup only, so the sha256 of the mapping is then set on the pod template of the
+// A Grafana instance using JWT authentication reads it as GF_AUTH_JWT_ORG_MAPPING. Grafana reads
+// that value at startup only, so the sha256 of the mapping is then set on the pod template of the
 // grafana-mcp Deployment: a changed mapping rolls its pods, an unchanged one changes nothing.
-func ConfigureJWTOrgMappingSecret(ctx context.Context, c client.Client, organizations []*organization.Organization) error {
-	logger := log.FromContext(ctx).WithValues("secret", JWTOrgMappingSecretNamespace+"/"+JWTOrgMappingSecretName, "organizations_count", len(organizations))
+func ConfigureJWTOrgMappingSecret(ctx context.Context, c client.Client, cfg config.GrafanaConfig, organizations []*organization.Organization) error {
+	logger := log.FromContext(ctx).WithValues("secret", cfg.JWTOrgMappingSecretNamespace+"/"+cfg.JWTOrgMappingSecretName, "organizations_count", len(organizations))
 
 	sorted := slices.Clone(organizations)
 	slices.SortStableFunc(sorted, func(a, b *organization.Organization) int {
@@ -59,8 +57,8 @@ func ConfigureJWTOrgMappingSecret(ctx context.Context, c client.Client, organiza
 
 	secret := &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      JWTOrgMappingSecretName,
-			Namespace: JWTOrgMappingSecretNamespace,
+			Name:      cfg.JWTOrgMappingSecretName,
+			Namespace: cfg.JWTOrgMappingSecretNamespace,
 		},
 	}
 
@@ -86,15 +84,15 @@ func ConfigureJWTOrgMappingSecret(ctx context.Context, c client.Client, organiza
 		logger.Info("configured JWT org mapping secret", "result", result)
 	}
 
-	return setJWTOrgMappingChecksum(ctx, c, orgsMapping)
+	return setJWTOrgMappingChecksum(ctx, c, cfg, orgsMapping)
 }
 
 // setJWTOrgMappingChecksum sets the sha256 of the org mapping on the pod template of the grafana-mcp
 // Deployment with a merge patch. The patch is sent without reading the Deployment first, so the
 // operator only needs the patch verb on it. Setting the same value again is a no-op for the API
 // server and does not roll the pods. A missing Deployment is skipped.
-func setJWTOrgMappingChecksum(ctx context.Context, c client.Client, orgsMapping string) error {
-	logger := log.FromContext(ctx).WithValues("deployment", JWTOrgMappingSecretNamespace+"/"+JWTOrgMappingDeploymentName)
+func setJWTOrgMappingChecksum(ctx context.Context, c client.Client, cfg config.GrafanaConfig, orgsMapping string) error {
+	logger := log.FromContext(ctx).WithValues("deployment", cfg.JWTOrgMappingSecretNamespace+"/"+JWTOrgMappingDeploymentName)
 
 	sum := sha256.Sum256([]byte(orgsMapping))
 	checksum := hex.EncodeToString(sum[:])
@@ -117,7 +115,7 @@ func setJWTOrgMappingChecksum(ctx context.Context, c client.Client, orgsMapping 
 	deployment := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      JWTOrgMappingDeploymentName,
-			Namespace: JWTOrgMappingSecretNamespace,
+			Namespace: cfg.JWTOrgMappingSecretNamespace,
 		},
 	}
 	err = c.Patch(ctx, deployment, client.RawPatch(types.MergePatchType, patch))

@@ -19,6 +19,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
+	"github.com/giantswarm/observability-operator/pkg/config"
 	"github.com/giantswarm/observability-operator/pkg/domain/organization"
 )
 
@@ -27,7 +28,14 @@ const (
 	jwtTestGiantSwarmAdminsGroup = "giantswarm-admins"
 )
 
-var jwtOrgMappingSecretKey = types.NamespacedName{Name: JWTOrgMappingSecretName, Namespace: JWTOrgMappingSecretNamespace}
+var (
+	jwtTestConfig = config.GrafanaConfig{ //nolint:gosec // G101: object names, not credentials.
+		JWTOrgMappingSecretEnabled:   true,
+		JWTOrgMappingSecretNamespace: "monitoring",
+		JWTOrgMappingSecretName:      "grafana-mcp-org-mapping",
+	}
+	jwtOrgMappingSecretKey = types.NamespacedName{Name: jwtTestConfig.JWTOrgMappingSecretName, Namespace: jwtTestConfig.JWTOrgMappingSecretNamespace}
+)
 
 func newJWTTestScheme(t *testing.T) *runtime.Scheme {
 	t.Helper()
@@ -37,13 +45,13 @@ func newJWTTestScheme(t *testing.T) *runtime.Scheme {
 	return scheme
 }
 
-var jwtOrgMappingDeploymentKey = types.NamespacedName{Name: JWTOrgMappingDeploymentName, Namespace: JWTOrgMappingSecretNamespace}
+var jwtOrgMappingDeploymentKey = types.NamespacedName{Name: JWTOrgMappingDeploymentName, Namespace: jwtTestConfig.JWTOrgMappingSecretNamespace}
 
 func newJWTTestDeployment() *appsv1.Deployment {
 	return &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      JWTOrgMappingDeploymentName,
-			Namespace: JWTOrgMappingSecretNamespace,
+			Namespace: jwtTestConfig.JWTOrgMappingSecretNamespace,
 		},
 		Spec: appsv1.DeploymentSpec{
 			Template: corev1.PodTemplateSpec{
@@ -70,7 +78,7 @@ func TestConfigureJWTOrgMappingSecret_CreatesSecret(t *testing.T) {
 		organization.New(2, "Giant Swarm", nil, []string{jwtTestGiantSwarmAdminsGroup}, nil, nil),
 	}
 
-	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, organizations))
+	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, jwtTestConfig, organizations))
 
 	secret := &corev1.Secret{}
 	require.NoError(t, c.Get(context.Background(), jwtOrgMappingSecretKey, secret))
@@ -84,11 +92,29 @@ func TestConfigureJWTOrgMappingSecret_CreatesSecret(t *testing.T) {
 	assert.Equal(t, "observability-operator", secret.Labels["app.kubernetes.io/part-of"])
 }
 
+func TestConfigureJWTOrgMappingSecret_UsesConfiguredSecret(t *testing.T) {
+	c := fake.NewClientBuilder().WithScheme(newJWTTestScheme(t)).Build()
+	cfg := jwtTestConfig
+	cfg.JWTOrgMappingSecretNamespace = "custom-namespace"
+	cfg.JWTOrgMappingSecretName = "custom-org-mapping"
+	organizations := []*organization.Organization{
+		organization.New(1, "Shared Org", nil, []string{jwtTestAdminsGroup}, nil, nil),
+	}
+
+	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, cfg, organizations))
+
+	secret := &corev1.Secret{}
+	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "custom-org-mapping", Namespace: "custom-namespace"}, secret))
+	assert.Equal(t, `"admins:Shared Org:Admin"`, string(secret.Data[JWTOrgMappingSecretKey]))
+	err := c.Get(context.Background(), jwtOrgMappingSecretKey, &corev1.Secret{})
+	assert.True(t, apierrors.IsNotFound(err))
+}
+
 func TestConfigureJWTOrgMappingSecret_UpdatesSecretInPlace(t *testing.T) {
 	existing := &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      JWTOrgMappingSecretName,
-			Namespace: JWTOrgMappingSecretNamespace,
+			Name:      jwtOrgMappingSecretKey.Name,
+			Namespace: jwtOrgMappingSecretKey.Namespace,
 			UID:       "existing-uid",
 			Labels:    map[string]string{"custom": "kept"},
 		},
@@ -103,7 +129,7 @@ func TestConfigureJWTOrgMappingSecret_UpdatesSecretInPlace(t *testing.T) {
 		organization.New(1, "Shared Org", nil, []string{jwtTestAdminsGroup}, nil, nil),
 	}
 
-	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, organizations))
+	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, jwtTestConfig, organizations))
 
 	secret := &corev1.Secret{}
 	require.NoError(t, c.Get(context.Background(), jwtOrgMappingSecretKey, secret))
@@ -121,14 +147,14 @@ func TestConfigureJWTOrgMappingSecret_OrderDoesNotChangeSecret(t *testing.T) {
 	giantSwarmOrg := organization.New(2, "Giant Swarm", nil, []string{jwtTestGiantSwarmAdminsGroup}, nil, nil)
 	pendingOrg := organization.New(0, "Pending Org", nil, []string{"pending-admins"}, nil, nil)
 
-	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, []*organization.Organization{sharedOrg, giantSwarmOrg, pendingOrg}))
+	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, jwtTestConfig, []*organization.Organization{sharedOrg, giantSwarmOrg, pendingOrg}))
 
 	secret := &corev1.Secret{}
 	require.NoError(t, c.Get(context.Background(), jwtOrgMappingSecretKey, secret))
 	resourceVersion := secret.ResourceVersion
 
 	shuffled := []*organization.Organization{giantSwarmOrg, pendingOrg, sharedOrg}
-	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, shuffled))
+	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, jwtTestConfig, shuffled))
 
 	require.NoError(t, c.Get(context.Background(), jwtOrgMappingSecretKey, secret))
 	assert.Equal(t, resourceVersion, secret.ResourceVersion)
@@ -151,7 +177,7 @@ func TestConfigureJWTOrgMappingSecret_OrderDoesNotChangeChecksum(t *testing.T) {
 
 	var checksum string
 	for _, organizations := range permutations {
-		require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, organizations))
+		require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, jwtTestConfig, organizations))
 
 		deployment := &appsv1.Deployment{}
 		require.NoError(t, c.Get(context.Background(), jwtOrgMappingDeploymentKey, deployment))
@@ -170,7 +196,7 @@ func TestConfigureJWTOrgMappingSecret_InvalidOrganization(t *testing.T) {
 		organization.New(1, "", nil, []string{jwtTestAdminsGroup}, nil, nil),
 	}
 
-	require.Error(t, ConfigureJWTOrgMappingSecret(context.Background(), c, organizations))
+	require.Error(t, ConfigureJWTOrgMappingSecret(context.Background(), c, jwtTestConfig, organizations))
 
 	err := c.Get(context.Background(), jwtOrgMappingSecretKey, &corev1.Secret{})
 	assert.True(t, apierrors.IsNotFound(err))
@@ -182,7 +208,7 @@ func TestConfigureJWTOrgMappingSecret_SetsChecksumOnDeployment(t *testing.T) {
 		organization.New(1, "Shared Org", nil, []string{jwtTestAdminsGroup}, nil, nil),
 	}
 
-	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, organizations))
+	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, jwtTestConfig, organizations))
 
 	deployment := &appsv1.Deployment{}
 	require.NoError(t, c.Get(context.Background(), jwtOrgMappingDeploymentKey, deployment))
@@ -191,13 +217,13 @@ func TestConfigureJWTOrgMappingSecret_SetsChecksumOnDeployment(t *testing.T) {
 	assert.Equal(t, "kept", deployment.Spec.Template.Annotations["custom"])
 
 	// An unchanged mapping keeps the checksum.
-	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, organizations))
+	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, jwtTestConfig, organizations))
 	require.NoError(t, c.Get(context.Background(), jwtOrgMappingDeploymentKey, deployment))
 	assert.Equal(t, firstChecksum, deployment.Spec.Template.Annotations[JWTOrgMappingChecksumAnnotation])
 
 	// A changed mapping sets a new checksum.
 	organizations = append(organizations, organization.New(2, "Giant Swarm", nil, []string{jwtTestGiantSwarmAdminsGroup}, nil, nil))
-	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, organizations))
+	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, jwtTestConfig, organizations))
 	require.NoError(t, c.Get(context.Background(), jwtOrgMappingDeploymentKey, deployment))
 	assert.NotEqual(t, firstChecksum, deployment.Spec.Template.Annotations[JWTOrgMappingChecksumAnnotation])
 	assert.Equal(t, jwtOrgMappingChecksum(t, c), deployment.Spec.Template.Annotations[JWTOrgMappingChecksumAnnotation])
@@ -210,7 +236,7 @@ func TestConfigureJWTOrgMappingSecret_MissingDeployment(t *testing.T) {
 		organization.New(1, "Shared Org", nil, []string{jwtTestAdminsGroup}, nil, nil),
 	}
 
-	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, organizations))
+	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, jwtTestConfig, organizations))
 
 	require.NoError(t, c.Get(context.Background(), jwtOrgMappingSecretKey, &corev1.Secret{}))
 	err := c.Get(context.Background(), jwtOrgMappingDeploymentKey, &appsv1.Deployment{})
@@ -267,7 +293,7 @@ func TestConfigureJWTOrgMappingSecret_OnlyPatchesDeployment(t *testing.T) {
 		organization.New(1, "Shared Org", nil, []string{jwtTestAdminsGroup}, nil, nil),
 	}
 
-	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, organizations))
+	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, jwtTestConfig, organizations))
 
 	assert.Empty(t, reads)
 	assert.Equal(t, []patchCall{{key: jwtOrgMappingDeploymentKey, patchType: types.MergePatchType}}, patches)
