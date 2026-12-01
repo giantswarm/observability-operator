@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Alertmanager inhibition `inhibit_observability_storage_repeatedly_low` / `cancel_if_observability_storage_repeatedly_low` for the same cluster, namespace and PVC. It has no effect until the alerts in giantswarm/prometheus-rules carry these labels (giantswarm/giantswarm#39626).
+
 ### Changed
 
 - CI: run the Go tests once, in `go-build`, and run the Alertmanager integration tests only when Alertmanager files change.
