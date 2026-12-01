@@ -119,19 +119,48 @@ The defaults match upstream Prometheus/Alloy (`capacity: 10000`, `maxSamplesPerS
 
 `monitoring.metricsDrop` holds named rules for series Alloy-Metrics drops before sending them to Mimir. Like the queue settings it is **installation-level only**: set it in the operator's Helm values (`shared-configs` for the fleet default, an installation's configs repo for overrides), or with `--monitoring-metrics-drop` (a JSON object of the same shape) when running the binary directly.
 
-Each rule drops the series whose metric name fully matches `regex`. `job` and `metricsPath`, when set, restrict the rule to series with exactly that `job` / `metrics_path` label, so a name can be dropped for one exporter and kept for the others:
-
 ```yaml
 monitoring:
   metricsDrop:
     kubelet-go-runtime:
-      job: kubelet
-      metricsPath: /metrics
+      labels:
+        job: kubelet
+        metrics_path: /metrics
       regex: go_(cgo|cpu_classes|gc|godebug|memory_classes|memstats|sched|sync)_.+|go_(info|threads)
-    cadvisor-pressure:
-      regex: container_pressure_.+
+    workload-cluster-only:
+      labels:
+        cluster_type: workload_cluster
+      regex: kube_secret_owner
 ```
 
-The rules are rendered as `write_relabel_config` drop rules on every tenant's `prometheus.remote_write` endpoint, in rule-name order. They are keyed by name so a configuration layer can add or replace one rule, or turn an inherited one off with `enabled: false` (or by setting it to `null`), without restating the others. A list would be replaced as a whole by the layer above it.
+- **`regex`** is matched against the metric name. **`labels`** maps label names to regexes the label value must match. All regexes are fully anchored, like any Prometheus relabel regex, so `job: kubelet` matches exactly `kubelet`.
+- **Every cluster of the installation**, the management cluster included, gets the same rules. To target some clusters, filter on an external label: `cluster_id`, `cluster_type`, `organization`, `provider`, … are set before the rules run (see below).
+- **A filter on a label the series doesn't have drops nothing**, because a missing label is the empty string. For example `metrics_path` only exists on the kubelet's series. The exception is a label regex that matches the empty string, such as `.*`, which also matches series without the label. Label values containing `;` are not supported, since the source labels are joined with `;`.
+- **`tenants`** lists the tenants whose remote write the rule applies to. Empty means the default tenant only, so a rule never drops a customer tenant's metrics unless that tenant is listed.
+- Rules are keyed by name so a configuration layer can add or replace one rule, or turn an inherited one off with `enabled: false` (or by setting it to `null`), without restating the others. A list would be replaced as a whole by the layer above it.
 
-Changing or reverting a rule is a configuration change on the management cluster: the operator regenerates every cluster's Alloy-Metrics configuration, with no app or cluster release. The operator refuses to start on an empty or invalid regex.
+Each rule becomes a `write_relabel_config` with `action = "drop"` on the tenant's `prometheus.remote_write` endpoint, in rule-name order. The chart rejects a rule with an empty or invalid regex, an invalid label name or an unknown field, so a typo fails the Helm release instead of the operator. The operator validates the same again at startup.
+
+### External labels are set before the rules run
+
+The rules can filter on the external labels because Alloy applies those first. `prometheus.remote_write` passes its `external_labels` and its `write_relabel_config` blocks to the Prometheus remote-write queue manager, whose `StoreSeries` calls `processExternalLabels` before `relabel.ProcessBuilder`. Checked in Alloy v1.21.3, which uses `github.com/grafana/prometheus` at `6ac45be9754c` (`storage/remote/queue_manager.go`). Re-check when Alloy moves to another Prometheus version.
+
+### Check a rule before enabling it
+
+Run the rule as a query against the installation's Mimir, with the same regexes, and filtered on the tenant. It returns the series the rule would drop, by metric name. An empty result means the rule drops nothing, usually a misspelled label value:
+
+```promql
+count by (__name__) ({__name__=~"go_(gc|memstats)_.+|go_info", job="kubelet", metrics_path="/metrics"})
+```
+
+Check the names it returns against alerts, recording rules and dashboards before you enable it.
+
+### Watch the effect
+
+Alloy counts what the rules drop, for all rules of a remote write together:
+
+```promql
+sum by (cluster_id) (rate(prometheus_remote_storage_samples_dropped_total{reason="dropped_series"}[5m]))
+```
+
+Changing or reverting a rule is a configuration change on the management cluster: the operator regenerates every cluster's Alloy-Metrics configuration, with no app or cluster release.
