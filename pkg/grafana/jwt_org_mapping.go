@@ -12,28 +12,26 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
+	"github.com/giantswarm/observability-operator/pkg/config"
 	"github.com/giantswarm/observability-operator/pkg/domain/organization"
 )
 
 const (
-	// JWTOrgMappingSecretName is the name of the Secret holding the Grafana org mapping for JWT authentication.
-	JWTOrgMappingSecretName = "grafana-mcp-org-mapping" // nolint:gosec // G101: Secret resource name, not a credential
-	// JWTOrgMappingSecretNamespace is the namespace of the Secret holding the Grafana org mapping for JWT authentication.
-	JWTOrgMappingSecretNamespace = "monitoring"
 	// JWTOrgMappingSecretKey is the Secret data key holding the Grafana org mapping.
 	JWTOrgMappingSecretKey = "orgMapping"
 )
 
 // ConfigureJWTOrgMappingSecret creates or updates the Secret holding the Grafana org mapping
-// derived from the provided organizations. The mapping is the same string as the org_mapping
-// written to the generic_oauth SSO settings. The organizations are sorted by ID, then name, so
-// the Secret only changes when the mapping does.
+// derived from the provided organizations. The Secret namespace and name come from the
+// JWTOrgMappingSecretNamespace and JWTOrgMappingSecretName of cfg. The mapping is the same
+// string as the org_mapping written to the generic_oauth SSO settings. The organizations are
+// sorted by ID, then name, so the Secret only changes when the mapping does.
 //
-// The grafana-mcp Grafana instance reads it as GF_AUTH_JWT_ORG_MAPPING. Grafana reads that
-// value at startup only, so the consumer is responsible for rolling its pods when the Secret
-// changes, e.g. with reloader annotations on the grafana-mcp deployment.
-func ConfigureJWTOrgMappingSecret(ctx context.Context, c client.Client, organizations []*organization.Organization) error {
-	logger := log.FromContext(ctx).WithValues("secret", JWTOrgMappingSecretNamespace+"/"+JWTOrgMappingSecretName, "organizations_count", len(organizations))
+// A Grafana instance using JWT authentication reads it as GF_AUTH_JWT_ORG_MAPPING. Grafana reads
+// that value at startup only, so the consumer is responsible for rolling its pods when the Secret
+// changes, e.g. with reloader annotations on its deployment.
+func ConfigureJWTOrgMappingSecret(ctx context.Context, c client.Client, cfg config.GrafanaConfig, organizations []*organization.Organization) error {
+	logger := log.FromContext(ctx).WithValues("secret", cfg.JWTOrgMappingSecretNamespace+"/"+cfg.JWTOrgMappingSecretName, "organizations_count", len(organizations))
 
 	sorted := slices.Clone(organizations)
 	slices.SortStableFunc(sorted, func(a, b *organization.Organization) int {
@@ -47,8 +45,8 @@ func ConfigureJWTOrgMappingSecret(ctx context.Context, c client.Client, organiza
 
 	secret := &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      JWTOrgMappingSecretName,
-			Namespace: JWTOrgMappingSecretNamespace,
+			Name:      cfg.JWTOrgMappingSecretName,
+			Namespace: cfg.JWTOrgMappingSecretNamespace,
 		},
 	}
 

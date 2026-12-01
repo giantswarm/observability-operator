@@ -29,6 +29,12 @@ import (
 	"github.com/giantswarm/observability-operator/pkg/grafana/client/mocks"
 )
 
+// The JWT org mapping Secret the reconcilers under test are configured with.
+const (
+	jwtOrgMappingSecretNamespace = "monitoring"
+	jwtOrgMappingSecretName      = "grafana-mcp-org-mapping" // nolint:gosec // G101: Secret resource name, not a credential
+)
+
 var _ = Describe("Grafana Organization Controller", func() {
 	Context("When reconciling a resource", func() {
 		const (
@@ -121,8 +127,10 @@ var _ = Describe("Grafana Organization Controller", func() {
 					grafanaClientGen: mockGrafanaGen,
 					cfg: config.Config{
 						Grafana: config.GrafanaConfig{
-							URL:                  grafanaURL,
-							SSOOrgMappingEnabled: ssoOrgMappingEnabled,
+							URL:                          grafanaURL,
+							SSOOrgMappingEnabled:         ssoOrgMappingEnabled,
+							JWTOrgMappingSecretNamespace: jwtOrgMappingSecretNamespace,
+							JWTOrgMappingSecretName:      jwtOrgMappingSecretName,
 						},
 					},
 					organizationMapper: mapper.NewOrganizationMapper(),
@@ -201,7 +209,7 @@ var _ = Describe("Grafana Organization Controller", func() {
 		// expectNoJWTOrgMappingSecret checks that the JWT org mapping Secret was never written.
 		expectNoJWTOrgMappingSecret := func() {
 			By("Checking that the JWT org mapping secret was not written")
-			secretKey := types.NamespacedName{Name: grafana.JWTOrgMappingSecretName, Namespace: grafana.JWTOrgMappingSecretNamespace}
+			secretKey := types.NamespacedName{Name: jwtOrgMappingSecretName, Namespace: jwtOrgMappingSecretNamespace}
 			err := k8sClient.Get(ctx, secretKey, &corev1.Secret{})
 			Expect(apierrors.IsNotFound(err)).To(BeTrue())
 		}
@@ -269,11 +277,11 @@ var _ = Describe("Grafana Organization Controller", func() {
 			reconciler = newReconcilerWithSSO(false)
 			reconciler.cfg.Grafana.JWTOrgMappingSecretEnabled = true
 
-			namespace := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: grafana.JWTOrgMappingSecretNamespace}}
+			namespace := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: jwtOrgMappingSecretNamespace}}
 			if err := k8sClient.Create(ctx, namespace); err != nil {
 				Expect(apierrors.IsAlreadyExists(err)).To(BeTrue())
 			}
-			secretKey := types.NamespacedName{Name: grafana.JWTOrgMappingSecretName, Namespace: grafana.JWTOrgMappingSecretNamespace}
+			secretKey := types.NamespacedName{Name: jwtOrgMappingSecretName, Namespace: jwtOrgMappingSecretNamespace}
 			DeferCleanup(func() {
 				_ = k8sClient.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: secretKey.Name, Namespace: secretKey.Namespace}})
 			})
@@ -319,9 +327,11 @@ var _ = Describe("Grafana Organization Controller", func() {
 
 			grafanaURL, _ := url.Parse("http://localhost:3000")
 			grafanaCfg := config.GrafanaConfig{
-				URL:                  grafanaURL,
-				AdminSecretNamespace: adminSecretNamespace,
-				AdminSecretName:      adminSecretName,
+				URL:                          grafanaURL,
+				AdminSecretNamespace:         adminSecretNamespace,
+				AdminSecretName:              adminSecretName,
+				JWTOrgMappingSecretNamespace: jwtOrgMappingSecretNamespace,
+				JWTOrgMappingSecretName:      jwtOrgMappingSecretName,
 			}
 			reconciler = &GrafanaOrganizationReconciler{
 				Client:          k8sClient,
@@ -369,12 +379,12 @@ var _ = Describe("Grafana Organization Controller", func() {
 		It("should update the JWT org mapping secret when the Grafana admin Secret no longer exists", func() {
 			reconciler.cfg.Grafana.JWTOrgMappingSecretEnabled = true
 
-			namespace := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: grafana.JWTOrgMappingSecretNamespace}}
+			namespace := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: jwtOrgMappingSecretNamespace}}
 			if err := k8sClient.Create(ctx, namespace); err != nil {
 				Expect(apierrors.IsAlreadyExists(err)).To(BeTrue())
 			}
 			stale := &corev1.Secret{
-				ObjectMeta: metav1.ObjectMeta{Name: grafana.JWTOrgMappingSecretName, Namespace: grafana.JWTOrgMappingSecretNamespace},
+				ObjectMeta: metav1.ObjectMeta{Name: jwtOrgMappingSecretName, Namespace: jwtOrgMappingSecretNamespace},
 				Data:       map[string][]byte{grafana.JWTOrgMappingSecretKey: []byte(`"admins:Main Org.:Admin"`)},
 			}
 			Expect(k8sClient.Create(ctx, stale)).To(Succeed())
