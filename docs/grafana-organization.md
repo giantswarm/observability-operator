@@ -64,13 +64,15 @@ It is controlled by the `grafana.jwtOrgMappingSecret.enabled` Helm value, which 
 
 The `grafana.jwtOrgMappingSecret.namespace` and `grafana.jwtOrgMappingSecret.name` Helm values, and the `--grafana-jwt-org-mapping-secret-namespace` and `--grafana-jwt-org-mapping-secret-name` flags, set the Secret namespace and name. They default to `monitoring` and `grafana-mcp-org-mapping`.
 
-Grafana reads `GF_AUTH_JWT_ORG_MAPPING` only at start-up. After it writes the Secret, the operator sets the `observability.giantswarm.io/org-mapping-checksum` annotation on the pod template of the `grafana-mcp` Deployment in the `monitoring` namespace to the sha256 of the mapping:
+Grafana reads `GF_AUTH_JWT_ORG_MAPPING` only at start-up. After it writes the Secret, the operator sets the `observability.giantswarm.io/org-mapping-checksum` annotation on the pod template of a Deployment in the Secret namespace, by default the `grafana-mcp` Deployment, to the sha256 of the mapping:
 
-- a changed mapping rolls the `grafana-mcp` pods
+- a changed mapping rolls the Deployment pods
 - an unchanged mapping leaves the Deployment as it is
 - the operator skips the annotation when the Deployment does not exist
 
-The operator sends a merge patch without reading the Deployment first. The chart grants it only `patch` on the `grafana-mcp` Deployment, with a Role and a RoleBinding in the `monitoring` namespace.
+The `grafana.jwtOrgMappingSecret.deploymentName` Helm value and the `--grafana-jwt-org-mapping-deployment-name` flag set the Deployment name. They default to `grafana-mcp`.
+
+The operator sends a merge patch without reading the Deployment first. The chart grants it only `patch` on that Deployment, with a Role and a RoleBinding in the Secret namespace.
 
 Known limitations:
 

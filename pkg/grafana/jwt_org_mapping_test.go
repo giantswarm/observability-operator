@@ -33,6 +33,7 @@ var (
 		JWTOrgMappingSecretEnabled:   true,
 		JWTOrgMappingSecretNamespace: "monitoring",
 		JWTOrgMappingSecretName:      "grafana-mcp-org-mapping",
+		JWTOrgMappingDeploymentName:  "grafana-mcp",
 	}
 	jwtOrgMappingSecretKey = types.NamespacedName{Name: jwtTestConfig.JWTOrgMappingSecretName, Namespace: jwtTestConfig.JWTOrgMappingSecretNamespace}
 )
@@ -45,12 +46,12 @@ func newJWTTestScheme(t *testing.T) *runtime.Scheme {
 	return scheme
 }
 
-var jwtOrgMappingDeploymentKey = types.NamespacedName{Name: JWTOrgMappingDeploymentName, Namespace: jwtTestConfig.JWTOrgMappingSecretNamespace}
+var jwtOrgMappingDeploymentKey = types.NamespacedName{Name: jwtTestConfig.JWTOrgMappingDeploymentName, Namespace: jwtTestConfig.JWTOrgMappingSecretNamespace}
 
 func newJWTTestDeployment() *appsv1.Deployment {
 	return &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      JWTOrgMappingDeploymentName,
+			Name:      jwtTestConfig.JWTOrgMappingDeploymentName,
 			Namespace: jwtTestConfig.JWTOrgMappingSecretNamespace,
 		},
 		Spec: appsv1.DeploymentSpec{
@@ -228,6 +229,27 @@ func TestConfigureJWTOrgMappingSecret_SetsChecksumOnDeployment(t *testing.T) {
 	assert.NotEqual(t, firstChecksum, deployment.Spec.Template.Annotations[JWTOrgMappingChecksumAnnotation])
 	assert.Equal(t, jwtOrgMappingChecksum(t, c), deployment.Spec.Template.Annotations[JWTOrgMappingChecksumAnnotation])
 	assert.Equal(t, "kept", deployment.Spec.Template.Annotations["custom"])
+}
+
+func TestConfigureJWTOrgMappingSecret_SetsChecksumOnConfiguredDeployment(t *testing.T) {
+	cfg := jwtTestConfig
+	cfg.JWTOrgMappingSecretNamespace = "custom-grafana-namespace"
+	cfg.JWTOrgMappingDeploymentName = "custom-grafana"
+	custom := newJWTTestDeployment()
+	custom.Name = cfg.JWTOrgMappingDeploymentName
+	custom.Namespace = cfg.JWTOrgMappingSecretNamespace
+	c := fake.NewClientBuilder().WithScheme(newJWTTestScheme(t)).WithObjects(custom, newJWTTestDeployment()).Build()
+	organizations := []*organization.Organization{
+		organization.New(1, "Shared Org", nil, []string{jwtTestAdminsGroup}, nil, nil),
+	}
+
+	require.NoError(t, ConfigureJWTOrgMappingSecret(context.Background(), c, cfg, organizations))
+
+	deployment := &appsv1.Deployment{}
+	require.NoError(t, c.Get(context.Background(), client.ObjectKeyFromObject(custom), deployment))
+	assert.NotEmpty(t, deployment.Spec.Template.Annotations[JWTOrgMappingChecksumAnnotation])
+	require.NoError(t, c.Get(context.Background(), jwtOrgMappingDeploymentKey, deployment))
+	assert.NotContains(t, deployment.Spec.Template.Annotations, JWTOrgMappingChecksumAnnotation)
 }
 
 func TestConfigureJWTOrgMappingSecret_MissingDeployment(t *testing.T) {

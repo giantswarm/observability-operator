@@ -33,10 +33,11 @@ import (
 	"github.com/giantswarm/observability-operator/pkg/grafana/client/mocks"
 )
 
-// The JWT org mapping Secret the reconcilers under test are configured with.
+// The JWT org mapping Secret and Deployment the reconcilers under test are configured with.
 const (
 	jwtOrgMappingSecretNamespace = "monitoring"
 	jwtOrgMappingSecretName      = "grafana-mcp-org-mapping" // nolint:gosec // G101: Secret resource name, not a credential
+	jwtOrgMappingDeploymentName  = "grafana-mcp"
 )
 
 var _ = Describe("Grafana Organization Controller", func() {
@@ -135,6 +136,7 @@ var _ = Describe("Grafana Organization Controller", func() {
 							SSOOrgMappingEnabled:         ssoOrgMappingEnabled,
 							JWTOrgMappingSecretNamespace: jwtOrgMappingSecretNamespace,
 							JWTOrgMappingSecretName:      jwtOrgMappingSecretName,
+							JWTOrgMappingDeploymentName:  jwtOrgMappingDeploymentName,
 						},
 					},
 					organizationMapper: mapper.NewOrganizationMapper(),
@@ -433,9 +435,9 @@ var _ = Describe("Grafana Organization Controller", func() {
 			})
 
 			By("Creating the grafana-mcp Deployment")
-			podLabels := map[string]string{"app.kubernetes.io/name": grafana.JWTOrgMappingDeploymentName}
+			podLabels := map[string]string{"app.kubernetes.io/name": jwtOrgMappingDeploymentName}
 			deployment := &appsv1.Deployment{
-				ObjectMeta: metav1.ObjectMeta{Name: grafana.JWTOrgMappingDeploymentName, Namespace: jwtOrgMappingSecretNamespace},
+				ObjectMeta: metav1.ObjectMeta{Name: jwtOrgMappingDeploymentName, Namespace: jwtOrgMappingSecretNamespace},
 				Spec: appsv1.DeploymentSpec{
 					Selector: &metav1.LabelSelector{MatchLabels: podLabels},
 					Template: corev1.PodTemplateSpec{
@@ -514,6 +516,7 @@ var _ = Describe("Grafana Organization Controller", func() {
 				AdminSecretName:              adminSecretName,
 				JWTOrgMappingSecretNamespace: jwtOrgMappingSecretNamespace,
 				JWTOrgMappingSecretName:      jwtOrgMappingSecretName,
+				JWTOrgMappingDeploymentName:  jwtOrgMappingDeploymentName,
 			}
 			reconciler = &GrafanaOrganizationReconciler{
 				Client:          k8sClient,
