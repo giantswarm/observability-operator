@@ -48,7 +48,7 @@ Each tenant entry grants the organization access to data for that tenant in Mimi
 
 ## SSO organization mapping
 
-When enabled, the operator writes the `org_mapping` setting of Grafana's `generic_oauth` SSO provider from the `spec.rbac` of all `GrafanaOrganization` resources.
+When enabled, the operator writes the `org_mapping` setting of Grafana's `generic_oauth` SSO provider from the `spec.rbac` of all `GrafanaOrganization` resources. The mapping lists only the organizations that exist in Grafana, those with a `status.orgID`: with strict role mapping, Grafana drops the whole mapping when one organization name does not exist.
 
 It is controlled by the `grafana.ssoOrgMapping.enabled` Helm value, which defaults to `false`, and the `--grafana-sso-org-mapping-enabled` flag. Keep it off when Grafana has no generic OAuth provider configured. When it is off:
 
@@ -63,6 +63,11 @@ The operator writes the organization mapping from the `spec.rbac` of all `Grafan
 It is controlled by the `grafana.jwtOrgMappingSecret.enabled` Helm value, which defaults to `false`, and the `--grafana-jwt-org-mapping-secret-enabled` flag. Turn it on when the installation runs `grafana-mcp`.
 
 The `grafana.jwtOrgMappingSecret.namespace` and `grafana.jwtOrgMappingSecret.name` Helm values, and the `--grafana-jwt-org-mapping-secret-namespace` and `--grafana-jwt-org-mapping-secret-name` flags, set the Secret namespace and name. They default to `monitoring` and `grafana-mcp-org-mapping`.
+
+Known limitations:
+
+- The mapping uses `spec.displayName`. After a `displayName` change, the reconcile of another `GrafanaOrganization` can write the new name before Grafana has the renamed organization, or while Grafana rejects the rename. With strict role mapping, Grafana then drops the whole mapping and every user loses their organization roles until the rename succeeds.
+- A new organization can join the mapping one reconcile late, because the operator lists `GrafanaOrganization` resources from its cache.
 
 ## Example
 
