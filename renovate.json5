@@ -39,5 +39,11 @@
       groupName: 'Mimir version tracking',
       allowedVersions: '!/-(rc|alpha|beta)/',
     },
+    {
+      matchPackageNames: [
+        'go.etcd.io/etcd/**',
+      ],
+      groupName: 'etcd',
+    },
   ],
 }
