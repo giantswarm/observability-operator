@@ -64,9 +64,7 @@ It is controlled by the `grafana.jwtOrgMappingSecret.enabled` Helm value, which 
 
 The `grafana.jwtOrgMappingSecret.namespace` and `grafana.jwtOrgMappingSecret.name` Helm values, and the `--grafana-jwt-org-mapping-secret-namespace` and `--grafana-jwt-org-mapping-secret-name` flags, set the Secret namespace and name. They default to `monitoring` and `grafana-mcp-org-mapping`.
 
-## Organization mapping limitations
-
-These limitations apply to the SSO organization mapping and the JWT organization mapping Secret:
+Known limitations:
 
 - The mapping uses `spec.displayName`. After a `displayName` change, the reconcile of another `GrafanaOrganization` can write the new name before Grafana has the renamed organization, or while Grafana rejects the rename. With strict role mapping, Grafana then drops the whole mapping and every user loses their organization roles until the rename succeeds.
 - A new organization can join the mapping one reconcile late, because the operator lists `GrafanaOrganization` resources from its cache.
