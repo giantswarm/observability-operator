@@ -371,7 +371,7 @@ func parseFlags() (err error) {
 	pflag.StringVar(&cfg.Grafana.GatewayTLSSecretName, flagGrafanaGatewayTLSSecretName, "gateway-giantswarm-default-https-tls",
 		"Name of the Kubernetes secret containing the Grafana Gateway TLS certificate.")
 	pflag.BoolVar(&cfg.Grafana.SSOOrgMappingEnabled, flagGrafanaSSOOrgMappingEnabled, true,
-		"Write the Grafana generic_oauth org_mapping from GrafanaOrganization RBAC settings. When disabled, SSO settings are left untouched and spec.rbac is ignored.")
+		"Write the Grafana generic_oauth org_mapping from GrafanaOrganization RBAC settings. When disabled, SSO settings are left untouched, and spec.rbac is ignored unless the JWT org mapping Secret is enabled.")
 	pflag.BoolVar(&cfg.Grafana.JWTOrgMappingSecretEnabled, flagGrafanaJWTOrgMappingSecretEnabled, true,
 		"Write the Grafana org mapping from GrafanaOrganization RBAC settings to the JWT org mapping Secret, for Grafana JWT authentication.")
 	pflag.StringVar(&cfg.Grafana.JWTOrgMappingSecretNamespace, flagGrafanaJWTOrgMappingSecretNamespace, "monitoring",
@@ -594,7 +594,11 @@ func setupApplication() error {
 
 	if cfg.Operator.Controllers.GrafanaOrganization.Enabled {
 		if !cfg.Grafana.SSOOrgMappingEnabled {
-			setupLog.Info("grafana SSO org mapping is disabled; GrafanaOrganization spec.rbac is ignored and SSO settings are left untouched")
+			if cfg.Grafana.JWTOrgMappingSecretEnabled {
+				setupLog.Info("grafana SSO org mapping is disabled; SSO settings are left untouched and GrafanaOrganization spec.rbac feeds only the JWT org mapping secret")
+			} else {
+				setupLog.Info("grafana SSO org mapping is disabled; GrafanaOrganization spec.rbac is ignored and SSO settings are left untouched")
+			}
 		}
 
 		// Setup controller for the GrafanaOrganization resource.

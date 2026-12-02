@@ -341,7 +341,8 @@ grafana:
   # -- Grafana SSO organization mapping. When enabled, the operator writes the `org_mapping`
   # of Grafana's `generic_oauth` SSO provider from the `spec.rbac` of every GrafanaOrganization.
   # Disable it when Grafana has no generic OAuth provider configured: SSO settings are then left
-  # untouched and `spec.rbac` is ignored, while organizations and datasources are still reconciled.
+  # untouched and `spec.rbac` is ignored unless the JWT organization mapping Secret is enabled,
+  # while organizations and datasources are still reconciled.
   ssoOrgMapping:
     # -- Enable the Grafana SSO organization mapping
     enabled: false

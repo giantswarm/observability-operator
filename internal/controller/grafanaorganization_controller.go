@@ -368,11 +368,7 @@ func (r GrafanaOrganizationReconciler) configureJWTOrgMappingSecret(ctx context.
 		return fmt.Errorf("failed to get all organizations for JWT org mapping secret: %w", err)
 	}
 
-	err = grafana.ConfigureJWTOrgMappingSecret(ctx, r.Client, r.cfg.Grafana, allOrganizations)
-	if err != nil {
-		return fmt.Errorf("failed to configure JWT org mapping secret: %w", err)
-	}
-	return nil
+	return grafana.ConfigureJWTOrgMappingSecret(ctx, r.Client, r.cfg.Grafana, allOrganizations)
 }
 
 // reconcileDelete deletes the grafana organization.

@@ -13,7 +13,7 @@ Brain of the Giant Swarm observability platform: provisions and configures the f
 It handles four responsibilities:
 
 - **Cluster monitoring** — reconciles `cluster.x-k8s.io/Cluster` objects and provisions the full observability stack per managed cluster: Alloy agent config for metrics, logs, events, and traces; gateway authentication secrets for Mimir, Loki, and Tempo; and the `observability-bundle` App CR that deploys Alloy onto the workload cluster.
-- **Grafana organizations** — manages Grafana organizations via the `GrafanaOrganization` CRD: creates orgs, configures per-org datasources, and sets up SSO role mappings.
+- **Grafana organizations** — manages Grafana organizations via the `GrafanaOrganization` CRD: creates orgs, configures per-org datasources, and writes the org role mappings for SSO and JWT authentication.
 - **Alertmanager configuration** — assembles and pushes tenant Alertmanager configs to Mimir Alertmanager from labeled Kubernetes Secrets.
 - **Dashboard provisioning** — provisions Grafana dashboards from labeled Kubernetes ConfigMaps, including folder hierarchy management.
 
