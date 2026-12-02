@@ -50,7 +50,12 @@ func (GrafanaPodRecreatedPredicate) Update(e event.UpdateEvent) bool {
 		return false
 	}
 
-	return isGrafanaPod(newPod) && isPodReady(newPod)
+	oldPod, ok := e.ObjectOld.(*corev1.Pod)
+	if !ok || oldPod == nil {
+		return false
+	}
+
+	return isGrafanaPod(newPod) && !isPodReady(oldPod) && isPodReady(newPod)
 }
 
 // isGrafanaPod checks if the object is a pod of the main Grafana instance. The name label

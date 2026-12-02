@@ -233,6 +233,46 @@ func TestGrafanaPodRecreatedPredicate_Update(t *testing.T) {
 			expected: false,
 		},
 		{
+			name: "Grafana pod ready to ready",
+			oldPod: &corev1.Pod{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      grafanaPod,
+					Namespace: monitoring,
+					Labels: map[string]string{
+						instanceLabel: grafana,
+						nameLabel:     grafana,
+					},
+				},
+				Status: corev1.PodStatus{
+					Conditions: []corev1.PodCondition{
+						{
+							Type:   corev1.PodReady,
+							Status: corev1.ConditionTrue,
+						},
+					},
+				},
+			},
+			newPod: &corev1.Pod{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      grafanaPod,
+					Namespace: monitoring,
+					Labels: map[string]string{
+						instanceLabel: grafana,
+						nameLabel:     grafana,
+					},
+				},
+				Status: corev1.PodStatus{
+					Conditions: []corev1.PodCondition{
+						{
+							Type:   corev1.PodReady,
+							Status: corev1.ConditionTrue,
+						},
+					},
+				},
+			},
+			expected: false,
+		},
+		{
 			name: "Grafana pod ready to not ready",
 			oldPod: &corev1.Pod{
 				ObjectMeta: metav1.ObjectMeta{

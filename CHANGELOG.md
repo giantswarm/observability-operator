@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Skip the re-provisioning of Grafana organizations and dashboards when a `grafana-mcp` pod restarts.
+- Skip the re-provisioning of Grafana organizations and dashboards when a ready Grafana pod changes.
 
 ## [0.89.1] - 2026-11-13
 
