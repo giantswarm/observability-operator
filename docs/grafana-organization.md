@@ -17,7 +17,7 @@ When a `GrafanaOrganization` is created:
 | Field | Required | Description |
 |---|---|---|
 | `spec.displayName` | yes | Name shown in the Grafana UI. Must be unique across all organizations. |
-| `spec.rbac` | yes | SSO role mappings (see below). Ignored when SSO organization mapping is disabled. |
+| `spec.rbac` | yes | SSO role mappings (see below). Ignored when both the SSO organization mapping and the JWT organization mapping Secret are disabled. |
 | `spec.tenants` | yes | List of tenants associated with this org (minimum 1) |
 
 ### `spec.rbac`
@@ -54,7 +54,7 @@ It is controlled by the `grafana.ssoOrgMapping.enabled` Helm value, which defaul
 
 - the operator neither reads nor writes Grafana's SSO provider settings
 - organizations and their datasources are still reconciled as usual
-- `spec.rbac` is still required by the API, but its contents are ignored
+- `spec.rbac` is still required by the API. Its contents are ignored, unless the [JWT organization mapping](#jwt-organization-mapping) Secret is enabled
 
 ## JWT organization mapping
 

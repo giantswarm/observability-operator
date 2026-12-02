@@ -22,7 +22,8 @@ type GrafanaConfig struct {
 	GatewayTLSSecretName string
 	// SSOOrgMappingEnabled controls whether the operator writes the org_mapping of Grafana's
 	// generic_oauth SSO provider from the GrafanaOrganization RBAC settings. When disabled,
-	// the SSO provider settings are neither read nor written and spec.rbac is ignored.
+	// the SSO provider settings are neither read nor written, and spec.rbac is ignored unless
+	// JWTOrgMappingSecretEnabled is set.
 	SSOOrgMappingEnabled bool
 	// JWTOrgMappingSecretEnabled controls whether the operator writes the org mapping derived
 	// from the GrafanaOrganization RBAC settings to the JWT org mapping Secret, consumed
