@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Keep the Grafana SSO organization roles of all users while a `GrafanaOrganization` waits for its organization in Grafana.
+- Keep the Grafana organization roles of all users while a `GrafanaOrganization` is renamed.
 
 ## [0.89.1] - 2026-11-13
 

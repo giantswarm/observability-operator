@@ -285,6 +285,51 @@ var _ = Describe("Grafana Organization Controller", func() {
 			deleteAndReconcile()
 		})
 
+		It("should map the last applied name of an organization with a pending rename", func() {
+			orgName = "rename-sso-parent-org"
+			orgDisplayName = "Rename SSO Parent Organization"
+			reconciler = newReconcilerWithSSO(true)
+
+			By("Creating a GrafanaOrganization whose rename has not reached Grafana yet")
+			renamingOrg := &v1alpha2.GrafanaOrganization{
+				ObjectMeta: metav1.ObjectMeta{Name: "sso-renaming-org"},
+				Spec: v1alpha2.GrafanaOrganizationSpec{
+					DisplayName: "SSO Renamed Organization",
+					Tenants:     []v1alpha2.TenantConfig{{Name: "renamingtenant"}},
+					RBAC:        &v1alpha2.RBAC{Admins: []string{"renaming-admins"}},
+				},
+			}
+			Expect(k8sClient.Create(ctx, renamingOrg)).To(Succeed())
+			DeferCleanup(func() { _ = k8sClient.Delete(ctx, renamingOrg) })
+			renamingOrg.Status.OrgID = grafanaOrgID + 1
+			renamingOrg.Status.DisplayName = "SSO Original Organization"
+			Expect(k8sClient.Status().Update(ctx, renamingOrg)).To(Succeed())
+
+			var ssoOrgMapping string
+			mockSsoSettings := &mocks.MockSsoSettingsClient{}
+			mockGrafanaClient.On("SsoSettings").Return(mockSsoSettings)
+			mockSsoSettings.On("GetProviderSettings", ssoProvider).Return(&sso_settings.GetProviderSettingsOK{
+				Payload: &models.GetProviderSettingsOKBody{
+					ID:       "1",
+					Provider: ssoProvider,
+					Settings: map[string]any{},
+				},
+			}, nil)
+			mockSsoSettings.On("UpdateProviderSettings", ssoProvider, mock.Anything).
+				Run(func(args mock.Arguments) {
+					body := args.Get(1).(*models.UpdateProviderSettingsParamsBody)
+					ssoOrgMapping, _ = body.Settings["org_mapping"].(string)
+				}).
+				Return(&sso_settings.UpdateProviderSettingsNoContent{}, nil)
+
+			createAndReconcile()
+
+			Expect(ssoOrgMapping).To(ContainSubstring("renaming-admins:" + renamingOrg.Status.DisplayName + ":Admin"))
+			Expect(ssoOrgMapping).NotTo(ContainSubstring(renamingOrg.Spec.DisplayName))
+
+			deleteAndReconcile()
+		})
+
 		It("should write the SSO org mapping when SSO org mapping is enabled", func() {
 			orgName = "sso-enabled-org"
 			orgDisplayName = "SSO Enabled Organization"
