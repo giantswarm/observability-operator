@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keep the Grafana SSO organization roles of all users while a `GrafanaOrganization` waits for its organization in Grafana.
 - Skip the re-provisioning of Grafana organizations and dashboards when a `grafana-mcp` pod restarts.
 - Skip the re-provisioning of Grafana organizations and dashboards when a ready Grafana pod changes.
 
