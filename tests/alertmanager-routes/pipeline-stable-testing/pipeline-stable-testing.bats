@@ -25,6 +25,11 @@ load ../helper.bash
   refute_line --partial pagerduty-phoenix
 }
 
+@test "octopus paging alerts with pipeline=stable-testing are delivered to Slack" {
+  run amtool team=octopus severity=page pipeline=stable-testing
+  assert_line --partial team_octopus_slack
+}
+
 # Ignored alerts
 
 @test "workload cluster alerts are dropped" {

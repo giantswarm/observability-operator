@@ -97,3 +97,20 @@ load ../helper.bash
   assert_line --partial pagerduty-honeybadger
   refute_line --partial pagerduty-octopus
 }
+
+# Specific Octopus slack conditions
+
+@test "octopus paging alerts are NOT delivered to Slack" {
+  run amtool team=octopus severity=page pipeline=stable
+  refute_line --partial team_octopus_slack
+}
+
+@test "rocket paging alerts are NOT delivered to Slack" {
+  run amtool team=rocket severity=page pipeline=stable
+  refute_line --partial team_octopus_slack
+}
+
+@test "octopus notify alerts are delivered to Slack" {
+  run amtool team=octopus severity=notify
+  assert_line --partial team_octopus_slack
+}

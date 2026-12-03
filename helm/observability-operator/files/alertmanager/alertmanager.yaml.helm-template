@@ -259,10 +259,20 @@ route:
   # alerting.ticketTeamAliases: removing those aliases leaves this route as it is.
   - receiver: team_octopus_slack
     matchers:
+    {{- if eq .Values.managementCluster.pipeline "stable" }}
+    - severity="notify"
+    {{- else }}
     - severity=~"page|notify"
+    {{- end }}
     - team=~"octopus|phoenix|rocket|tenet|tinkerers|cabbage|honeybadger"
     - alertname!~"Inhibition.*"
+    {{- if has .Values.managementCluster.pipeline (list "testing" "stable-testing") }}
+    # Test installations: no Slack notifications outside business hours.
+    active_time_intervals:
+    - business-hours
+    {{- end }}
     continue: false
+
 receivers:
 - name: root
 
@@ -375,7 +385,11 @@ receivers:
 
 - name: team_octopus_slack
   slack_configs:
+  {{- if eq .Values.managementCluster.pipeline "stable" }}
   - channel: '#alert-octopus'
+  {{- else }}
+  - channel: '#alert-octopus-test'
+  {{- end }}
     http_config:
       authorization:
         type: Bearer

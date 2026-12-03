@@ -116,7 +116,7 @@ func TestTeamsSlackRouting(t *testing.T) {
 			Expectations: []helper.Expectation{
 				{
 					URL:       "https://slack.com/api/chat.postMessage",
-					BodyParts: []string{`{"channel":"#alert-octopus","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackPhoenixSlothAlert - Team phoenix"`},
+					BodyParts: []string{`{"channel":"#alert-octopus-test","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackPhoenixSlothAlert - Team phoenix"`},
 				},
 			},
 		},
@@ -179,7 +179,7 @@ func TestTeamsSlackRouting(t *testing.T) {
 			Expectations: []helper.Expectation{
 				{
 					URL:       "https://slack.com/api/chat.postMessage",
-					BodyParts: []string{`{"channel":"#alert-octopus","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackRocketPageAlert - Team rocket"`},
+					BodyParts: []string{`{"channel":"#alert-octopus-test","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackRocketPageAlert - Team rocket"`},
 				},
 			},
 		},
@@ -200,7 +200,7 @@ func TestTeamsSlackRouting(t *testing.T) {
 			Expectations: []helper.Expectation{
 				{
 					URL:       "https://slack.com/api/chat.postMessage",
-					BodyParts: []string{`{"channel":"#alert-octopus","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackRocketNotifyAlert - Team rocket"`},
+					BodyParts: []string{`{"channel":"#alert-octopus-test","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackRocketNotifyAlert - Team rocket"`},
 				},
 			},
 		},
@@ -221,7 +221,7 @@ func TestTeamsSlackRouting(t *testing.T) {
 			Expectations: []helper.Expectation{
 				{
 					URL:       "https://slack.com/api/chat.postMessage",
-					BodyParts: []string{`{"channel":"#alert-octopus","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackHoneybadgerPageAlert - Team honeybadger"`},
+					BodyParts: []string{`{"channel":"#alert-octopus-test","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackHoneybadgerPageAlert - Team honeybadger"`},
 				},
 			},
 		},
@@ -242,7 +242,7 @@ func TestTeamsSlackRouting(t *testing.T) {
 			Expectations: []helper.Expectation{
 				{
 					URL:       "https://slack.com/api/chat.postMessage",
-					BodyParts: []string{`{"channel":"#alert-octopus","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackHoneybadgerNotifyAlert - Team honeybadger"`},
+					BodyParts: []string{`{"channel":"#alert-octopus-test","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackHoneybadgerNotifyAlert - Team honeybadger"`},
 				},
 			},
 		},
@@ -263,7 +263,7 @@ func TestTeamsSlackRouting(t *testing.T) {
 			Expectations: []helper.Expectation{
 				{
 					URL:       "https://slack.com/api/chat.postMessage",
-					BodyParts: []string{`{"channel":"#alert-octopus","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackOctopusPageAlert - Team octopus"`},
+					BodyParts: []string{`{"channel":"#alert-octopus-test","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackOctopusPageAlert - Team octopus"`},
 				},
 			},
 		},
@@ -326,7 +326,7 @@ func TestTeamsSlackRouting(t *testing.T) {
 			Expectations: []helper.Expectation{
 				{
 					URL:       "https://slack.com/api/chat.postMessage",
-					BodyParts: []string{`{"channel":"#alert-octopus","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackTenetNotifyAlert - Team tenet"`},
+					BodyParts: []string{`{"channel":"#alert-octopus-test","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackTenetNotifyAlert - Team tenet"`},
 				},
 			},
 		},
