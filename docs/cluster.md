@@ -134,16 +134,13 @@ monitoring:
 ```
 
 - **`regex`** is matched against the metric name. **`labels`** maps label names to regexes the label value must match. All regexes are fully anchored, like any Prometheus relabel regex, so `job: kubelet` matches exactly `kubelet`.
-- **Every cluster of the installation**, the management cluster included, gets the same rules. To target some clusters, filter on an external label: `cluster_id`, `cluster_type`, `organization`, `provider`, … are set before the rules run (see below).
+- **Every cluster of the installation**, the management cluster included, gets the same rules. To target some clusters, filter on an external label: `cluster_id`, `cluster_type`, `organization`, `provider`, … are already set when the rules run.
 - **A filter on a label the series doesn't have drops nothing**, because a missing label is the empty string. For example `metrics_path` only exists on the kubelet's series. The exception is a label regex that matches the empty string, such as `.*`, which also matches series without the label. Label values containing `;` are not supported, since the source labels are joined with `;`.
 - **`tenants`** lists the tenants whose remote write the rule applies to. Empty means the default tenant only, so a rule never drops a customer tenant's metrics unless that tenant is listed.
+- **A tenant that doesn't exist matches nothing, without an error.** A typo such as `tenants: [giantswram]` passes every check and the rule has no effect. Check the tenant names against the installation's tenants.
 - Rules are keyed by name so a configuration layer can add or replace one rule, or turn an inherited one off with `enabled: false` (or by setting it to `null`), without restating the others. A list would be replaced as a whole by the layer above it.
 
 Each rule becomes a `write_relabel_config` with `action = "drop"` on the tenant's `prometheus.remote_write` endpoint, in rule-name order. The chart rejects a rule with an empty or invalid regex, an invalid label name or an unknown field, so a typo fails the Helm release instead of the operator. The operator validates the same again at startup.
-
-### External labels are set before the rules run
-
-The rules can filter on the external labels because Alloy applies those first. `prometheus.remote_write` passes its `external_labels` and its `write_relabel_config` blocks to the Prometheus remote-write queue manager, whose `StoreSeries` calls `processExternalLabels` before `relabel.ProcessBuilder`. Checked in Alloy v1.21.3, which uses `github.com/grafana/prometheus` at `6ac45be9754c` (`storage/remote/queue_manager.go`). Re-check when Alloy moves to another Prometheus version.
 
 ### Check a rule before enabling it
 
@@ -157,7 +154,7 @@ Check the names it returns against alerts, recording rules and dashboards before
 
 ### Watch the effect
 
-Alloy counts what the rules drop, for all rules of a remote write together:
+The **Prometheus / Remote Write** dashboard shows it in its "Dropped Samples" panel, together with samples dropped for other reasons. For what the rules drop alone, for all rules of a remote write together:
 
 ```promql
 sum by (cluster_id) (rate(prometheus_remote_storage_samples_dropped_total{reason="dropped_series"}[5m]))

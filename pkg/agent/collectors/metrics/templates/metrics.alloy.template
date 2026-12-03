@@ -223,6 +223,13 @@ prometheus.remote_write "{{ . }}" {
       ca_pem = convert.nonsensitive(remote.kubernetes.secret.credentials.data["ca-bundle"])
     }
     {{- end }}
+    {{- /*
+    Metrics drop rules can filter on external labels (cluster_id, cluster_type, ...) because they are
+    set before write relabelling: prometheus.remote_write hands external_labels and these blocks to the
+    Prometheus queue manager, whose StoreSeries calls processExternalLabels before relabel.ProcessBuilder.
+    Checked in Alloy v1.21.3 (github.com/grafana/prometheus 6ac45be9754c, storage/remote/queue_manager.go);
+    re-check when Alloy moves to another Prometheus version.
+    */}}
     {{- range index $.MetricsDropRules . }}
     // Metrics drop rule {{ .Name }}
     write_relabel_config {

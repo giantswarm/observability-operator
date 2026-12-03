@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add `monitoring.metricsDrop` field in values: named rules for metrics Alloy drops before remote-writing them to Mimir.
+- Add `monitoring.metricsDrop` to drop metrics before Alloy sends them to Mimir.
 
 ### Changed
 

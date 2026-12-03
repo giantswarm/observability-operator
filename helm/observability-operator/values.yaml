@@ -163,6 +163,8 @@ monitoring:
   #     kubelet-go-runtime:
   #       labels:
   #         job: kubelet
+  #         # metrics_path only exists on the kubelet's series: /metrics, /metrics/cadvisor
+  #         # or /metrics/probes (kube-prometheus-stack copies it from __metrics_path__).
   #         metrics_path: /metrics
   #       regex: go_(gc|memstats)_.+|go_info
   metricsDrop: {}
