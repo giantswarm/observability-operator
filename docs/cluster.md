@@ -114,3 +114,11 @@ Note that shards come in two independent flavours:
 | `max_shards` / `min_shards` | Remote write concurrency *inside each pod*, autoscaled by Alloy | `monitoring.queueConfig` |
 
 The defaults match upstream Prometheus/Alloy (`capacity: 10000`, `maxSamplesPerSend: 2000`, `maxShards: 50`), with `sampleAgeLimit: 30m` as a Giant Swarm addition. When tuning, keep `capacity` well above `maxSamplesPerSend` — if `capacity` is the smaller of the two, Prometheus gives each shard a single-batch channel and the queue loses its buffer.
+
+## Remote write endpoint of the management cluster
+
+Workload clusters send their metrics to the public Mimir gateway of the installation (`https://mimir.<base domain>/api/v1/push`) with basic auth. The management cluster runs Mimir itself, so its own Alloy-Metrics writes to the Mimir gateway Service in-cluster. It keeps sending its basic auth credentials, so both endpoints accept it: the gateway Service ignores them, authentication is enforced on the public route only.
+
+The in-cluster URL is set with `monitoring.managementClusterRemoteWriteURL` in the operator's Helm values (`--monitoring-management-cluster-remote-write-url`), default `http://mimir-gateway.mimir.svc/api/v1/push`. Set it to `""` to send the management cluster's metrics through the public gateway like a workload cluster.
+
+Only the remote write changes. The rules sync (`mimir.rules.kubernetes`) and the KEDA query URL keep using the public gateway.

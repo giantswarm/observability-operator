@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The management cluster's own `alloy-metrics` writes to Mimir in-cluster (`http://mimir-gateway.mimir.svc/api/v1/push`) instead of through the public gateway, so its metrics no longer leave the cluster to come back in. On AWS that traffic went through the NAT gateways. Configurable with `monitoring.managementClusterRemoteWriteURL`; set it to `""` to keep the public gateway. Workload clusters are unchanged.
 - Route `team=moose` alerts like `team=atlas` while Team Moose takes over Team Atlas: Atlas's Slack route matches both labels, and `moose` defaults to an alias of `atlas` in `alerting.pagerdutyTeamAliases` and in the new `alerting.ticketTeamAliases`, which maps a team label to the team whose GitHub ticket route also opens issues for its alerts.
 - CI: run the Go tests once, in `go-build`, and run the Alertmanager integration tests only when Alertmanager files change.
 - The `Mimir Cardinality` datasource goes to Grafana's default organization (org 1), whatever its name.

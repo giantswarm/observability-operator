@@ -304,6 +304,10 @@
                     "type": "string",
                     "description": "Timeout for Alloy Mimir remote write operations"
                 },
+                "managementClusterRemoteWriteURL": {
+                    "type": "string",
+                    "description": "In-cluster Mimir remote write URL for the Alloy agent of the management cluster itself. Empty sends the management cluster's metrics through the public gateway."
+                },
                 "ruler": {
                     "type": "object",
                     "properties": {
