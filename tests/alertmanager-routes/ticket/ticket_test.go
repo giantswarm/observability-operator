@@ -33,6 +33,27 @@ func TestTeamsTicketRouting(t *testing.T) {
 				},
 			},
 		},
+		// Moose team ticket alert, routed like Atlas while Moose takes over Atlas
+		{
+			Alert: helper.Alert{
+				Name: "TestTicketMooseAlert",
+				Labels: map[string]string{
+					"cluster_id":   "test-cluster",
+					"installation": "test-installation",
+					"pipeline":     "stable",
+					"provider":     "aws",
+					"team":         "moose",
+					"severity":     "ticket",
+					"status":       "firing",
+				},
+			},
+			Expectations: []helper.Expectation{
+				{
+					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/atlas",
+					BodyParts: []string{`{"receiver":"github_atlas","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketMooseAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"moose"}`},
+				},
+			},
+		},
 		// Phoenix team ticket alert
 		{
 			Alert: helper.Alert{

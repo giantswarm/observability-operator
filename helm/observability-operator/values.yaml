@@ -50,6 +50,12 @@ alerting:
   # -- Map of team label to the team whose PagerDuty receiver also pages its alerts
   pagerdutyTeamAliases:
     tenet: phoenix
+    moose: atlas
+  # -- Map of team label to the team whose GitHub ticket route also opens issues for its alerts
+  # Once moose is an entry of `teams`, set `moose: null` here and in `pagerdutyTeamAliases`,
+  # or its tickets open two issues and its pages go to two receivers.
+  ticketTeamAliases:
+    moose: atlas
 
 # Cronitor heartbeat monitor operational settings.
 cronitor:
@@ -361,10 +367,21 @@ grafana:
   # -- Grafana SSO organization mapping. When enabled, the operator writes the `org_mapping`
   # of Grafana's `generic_oauth` SSO provider from the `spec.rbac` of every GrafanaOrganization.
   # Disable it when Grafana has no generic OAuth provider configured: SSO settings are then left
-  # untouched and `spec.rbac` is ignored, while organizations and datasources are still reconciled.
+  # untouched and `spec.rbac` is ignored unless the JWT organization mapping Secret is enabled,
+  # while organizations and datasources are still reconciled.
   ssoOrgMapping:
     # -- Enable the Grafana SSO organization mapping
     enabled: false
+  # -- Grafana JWT organization mapping Secret. When enabled, the operator writes the organization
+  # mapping derived from the `spec.rbac` of every GrafanaOrganization to the Secret named by `name`
+  # in the `namespace` namespace, under the `orgMapping` key.
+  jwtOrgMappingSecret:
+    # -- Enable the Grafana JWT organization mapping Secret
+    enabled: false
+    # -- Kubernetes namespace of the Grafana JWT organization mapping Secret
+    namespace: "monitoring"
+    # -- Name of the Grafana JWT organization mapping Secret
+    name: "grafana-mcp-org-mapping"
   # -- Service URLs for Grafana datasources provisioned by the operator.
   # Override these if your stack uses non-standard namespaces or service names.
   datasources:

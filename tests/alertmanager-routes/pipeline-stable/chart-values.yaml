@@ -6,5 +6,7 @@ alerting:
   teams:
     - name: foo
       pagerdutyToken: foo-pagerduty-token
+    - name: atlas
+      pagerdutyToken: atlas-pagerduty-token
   pagerdutyTeamAliases:
     bar: foo

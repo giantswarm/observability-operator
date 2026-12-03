@@ -24,6 +24,16 @@ load ../helper.bash
   assert_line root
 }
 
+@test "moose paging alerts are delivered to Team Atlas's Slack" {
+  run amtool team=moose severity=page
+  assert_line --partial team_atlas_slack
+}
+
+@test "moose notify alerts are delivered to Team Atlas's Slack" {
+  run amtool team=moose severity=notify
+  assert_line --partial team_atlas_slack
+}
+
 # Slack for Team Phoenix
 
 @test "phoenix silent sloth alerts are delivered to slack" {

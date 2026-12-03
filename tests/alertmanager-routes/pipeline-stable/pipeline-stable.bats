@@ -54,3 +54,8 @@ load ../helper.bash
   run amtool team=planeteers severity=notify
   assert_line team_planeteers_slack
 }
+
+@test "moose paging alerts page Team Atlas through the default alias" {
+  run amtool team=moose severity=page pipeline=stable
+  assert_line --partial pagerduty-atlas
+}
