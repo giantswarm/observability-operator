@@ -520,3 +520,12 @@ inhibit_rules:
   target_matchers:
     - cancel_if_node_unschedulable=true
   equal: [cluster_id, node]
+
+# Source: https://github.com/giantswarm/prometheus-rules/blob/main/helm/prometheus-rules/templates/platform/atlas/alerting-rules/storage.rules.yml
+# A volume that stays full triggers ObservabilityStorageSpaceRepeatedlyLow (after about 50 minutes) before ObservabilityStorageSpaceTooLow (after 1 hour).
+# ObservabilityStorageSpaceRepeatedlyLow mutes ObservabilityStorageSpaceTooLow for the same volume, so a full volume pages once.
+- source_matchers:
+    - inhibit_observability_storage_repeatedly_low=true
+  target_matchers:
+    - cancel_if_observability_storage_repeatedly_low=true
+  equal: [cluster_id, namespace, persistentvolumeclaim]
