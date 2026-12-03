@@ -85,3 +85,15 @@ load ../helper.bash
   run amtool team=qux severity=page pipeline=stable
   assert_line --partial pagerduty-qux
 }
+
+@test "phoenix all-pipelines alerts page only Team Octopus although phoenix has its own token" {
+  run amtool team=phoenix severity=page all_pipelines=true
+  assert_line --partial pagerduty-octopus
+  refute_line --partial pagerduty-phoenix
+}
+
+@test "an alias set to null leaves the team's own route" {
+  run amtool team=honeybadger severity=page pipeline=stable
+  assert_line --partial pagerduty-honeybadger
+  refute_line --partial pagerduty-octopus
+}

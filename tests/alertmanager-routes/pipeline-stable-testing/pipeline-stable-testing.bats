@@ -19,6 +19,12 @@ load ../helper.bash
   assert_line --partial pagerduty-foo
 }
 
+@test "phoenix paging alerts with pipeline=stable-testing page only Team Octopus" {
+  run amtool team=phoenix severity=page pipeline=stable-testing
+  assert_line --partial pagerduty-octopus
+  refute_line --partial pagerduty-phoenix
+}
+
 # Ignored alerts
 
 @test "workload cluster alerts are dropped" {

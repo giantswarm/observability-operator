@@ -53,3 +53,8 @@ load ../helper.bash
   run amtool team=tinkerers severity=ticket
   assert_line github_octopus
 }
+
+@test "a ticket alias to a team that is not in teams leaves the team's own route" {
+  run amtool team=quux severity=ticket
+  assert_line github_quux
+}

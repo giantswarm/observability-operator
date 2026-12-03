@@ -41,6 +41,26 @@ load ../helper.bash
   assert_line team_octopus_slack
 }
 
+@test "phoenix page alerts are delivered to Team Octopus's Slack" {
+  run amtool team=phoenix severity=page
+  assert_line team_octopus_slack
+}
+
+@test "phoenix notify alerts are delivered to Team Octopus's Slack" {
+  run amtool team=phoenix severity=notify
+  assert_line team_octopus_slack
+}
+
+@test "rocket inhibition alerts are not delivered to slack" {
+  run amtool team=rocket severity=notify alertname=Inhibition
+  assert_line root
+}
+
+@test "honeybadger inhibition alerts are not delivered to slack" {
+  run amtool team=honeybadger severity=notify alertname=InhibitionClusterIsNotRunningPrometheusAgent
+  assert_line root
+}
+
 # Slack for Team Shield
 
 @test "shield page alerts are delivered to slack" {

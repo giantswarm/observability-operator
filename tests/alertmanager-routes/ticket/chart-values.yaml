@@ -7,3 +7,6 @@ alerting:
   - name: honeybadger
   - name: tenet
   - name: octopus
+  - name: quux
+  ticketTeamAliases:
+    quux: missing
