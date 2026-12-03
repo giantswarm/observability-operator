@@ -246,6 +246,27 @@ func TestTeamsSlackRouting(t *testing.T) {
 				},
 			},
 		},
+		// Octopus team - page alert
+		{
+			Alert: helper.Alert{
+				Name: "TestSlackOctopusPageAlert",
+				Labels: map[string]string{
+					"cluster_id":   "test-cluster",
+					"installation": "test-installation",
+					"pipeline":     "stable",
+					"provider":     "aws",
+					"team":         "octopus",
+					"severity":     "page",
+					"status":       "firing",
+				},
+			},
+			Expectations: []helper.Expectation{
+				{
+					URL:       "https://slack.com/api/chat.postMessage",
+					BodyParts: []string{`{"channel":"#alert-octopus","username":"Alertmanager","attachments":[{"title":"FIRING[1] TestSlackOctopusPageAlert - Team octopus"`},
+				},
+			},
+		},
 		// Planeteers team - page alert
 		{
 			Alert: helper.Alert{

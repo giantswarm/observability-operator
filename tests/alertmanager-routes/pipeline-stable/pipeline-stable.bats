@@ -59,3 +59,19 @@ load ../helper.bash
   run amtool team=moose severity=page pipeline=stable
   assert_line --partial pagerduty-atlas
 }
+
+@test "octopus paging alerts page Team Octopus" {
+  run amtool team=octopus severity=page pipeline=stable
+  assert_line --partial pagerduty-octopus
+}
+
+@test "rocket paging alerts page Team Octopus through the default alias" {
+  run amtool team=rocket severity=page pipeline=stable
+  assert_line --partial pagerduty-octopus
+}
+
+@test "phoenix paging alerts page only Team Phoenix while phoenix has its own token" {
+  run amtool team=phoenix severity=page pipeline=stable
+  assert_line --partial pagerduty-phoenix
+  refute_line --partial pagerduty-octopus
+}

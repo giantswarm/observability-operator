@@ -80,6 +80,17 @@ route:
     - migration="app-to-hr"
     continue: false
 
+{{- /* An alias applies only while its label has no receiver of its own, so a team
+       that is being replaced keeps its routes until its entry or token is removed. */}}
+{{- $teamNames := list }}
+{{- $pagerdutyTeamNames := list }}
+{{- range $.Values.alerting.teams }}
+{{- $teamNames = append $teamNames .name }}
+{{- if .pagerdutyToken }}
+{{- $pagerdutyTeamNames = append $pagerdutyTeamNames .name }}
+{{- end }}
+{{- end }}
+
 {{- range $.Values.alerting.teams }}
 
   {{- if not .name }}
@@ -89,13 +100,13 @@ route:
   {{- $team := .name }}
   {{- $pagerdutyTeams := list $team }}
   {{- range $alias, $target := $.Values.alerting.pagerdutyTeamAliases }}
-  {{- if eq $target $team }}
+  {{- if and (eq $target $team) (not (has $alias $pagerdutyTeamNames)) }}
   {{- $pagerdutyTeams = append $pagerdutyTeams $alias }}
   {{- end }}
   {{- end }}
   {{- $ticketTeams := list $team }}
   {{- range $alias, $target := $.Values.alerting.ticketTeamAliases }}
-  {{- if eq $target $team }}
+  {{- if and (eq $target $team) (not (has $alias $teamNames)) }}
   {{- $ticketTeams = append $ticketTeams $alias }}
   {{- end }}
   {{- end }}
@@ -237,6 +248,14 @@ route:
     matchers:
     - severity=~"page|notify"
     - team="honeybadger"
+    continue: false
+
+  # Team Octopus Slack
+  - receiver: team_octopus_slack
+    matchers:
+    - severity=~"page|notify"
+    - team="octopus"
+    - alertname!~"Inhibition.*"
     continue: false
 
   # Team Tenet Slack
@@ -401,6 +420,17 @@ receivers:
 - name: team_honeybadger_slack
   slack_configs:
   - channel: '#alert-honeybadger'
+    http_config:
+      authorization:
+        type: Bearer
+        credentials: {{ .Values.alerting.slackAPIToken }}
+      proxy_from_environment: true
+    send_resolved: true
+    actions: *slack-actions
+
+- name: team_octopus_slack
+  slack_configs:
+  - channel: '#alert-octopus'
     http_config:
       authorization:
         type: Bearer

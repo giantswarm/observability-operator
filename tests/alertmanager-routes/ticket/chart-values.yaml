@@ -6,3 +6,4 @@ alerting:
   - name: rocket
   - name: honeybadger
   - name: tenet
+  - name: octopus

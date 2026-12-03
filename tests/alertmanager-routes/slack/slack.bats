@@ -77,6 +77,18 @@ load ../helper.bash
   assert_line team_honeybadger_slack
 }
 
+# Slack for Team Octopus
+
+@test "octopus page alerts are delivered to slack" {
+  run amtool team=octopus severity=page
+  assert_line team_octopus_slack
+}
+
+@test "octopus notify alerts are delivered to slack" {
+  run amtool team=octopus severity=notify
+  assert_line team_octopus_slack
+}
+
 # Slack for Team Planeteers
 
 @test "planeteers page alerts are delivered to slack" {

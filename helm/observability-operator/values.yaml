@@ -47,15 +47,24 @@ alerting:
   #  - name: teamA
   #    pagerdutyToken: token-for-teamA
   teams: []
-  # -- Map of team label to the team whose PagerDuty receiver also pages its alerts
+  # -- Map of team label to the team whose PagerDuty receiver also pages its alerts.
+  # An alias is ignored while its label is a team with its own `pagerdutyToken`.
   pagerdutyTeamAliases:
-    tenet: phoenix
+    tenet: octopus
     moose: atlas
-  # -- Map of team label to the team whose GitHub ticket route also opens issues for its alerts
-  # Once moose is an entry of `teams`, set `moose: null` here and in `pagerdutyTeamAliases`,
-  # or its tickets open two issues and its pages go to two receivers.
+    phoenix: octopus
+    rocket: octopus
+    cabbage: octopus
+    honeybadger: octopus
+  # -- Map of team label to the team whose GitHub ticket route also opens issues for its alerts.
+  # An alias is ignored while its label is an entry of `teams`.
   ticketTeamAliases:
+    tenet: octopus
     moose: atlas
+    phoenix: octopus
+    rocket: octopus
+    cabbage: octopus
+    honeybadger: octopus
 
 # Cronitor heartbeat monitor operational settings.
 cronitor:

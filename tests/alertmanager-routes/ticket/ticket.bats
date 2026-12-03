@@ -39,8 +39,13 @@ load ../helper.bash
   assert_line --partial github_tenet
 }
 
-@test "tenet ticket alerts stay with tenet although tenet pages phoenix" {
+@test "tenet ticket alerts stay with tenet while tenet is a team" {
   run amtool team=tenet severity=ticket
   assert_line github_tenet
-  refute_line --partial github_phoenix
+  refute_line --partial github_octopus
+}
+
+@test "cabbage ticket alerts are delivered to Team Octopus's Github route" {
+  run amtool team=cabbage severity=ticket
+  assert_line --partial github_octopus
 }

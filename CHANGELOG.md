@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Route Team Octopus's alerts: `team=octopus` goes to `#alert-octopus` in Slack, and `phoenix`, `rocket`, `tenet`, `cabbage` and `honeybadger` default to aliases of `octopus` in `alerting.pagerdutyTeamAliases` and `alerting.ticketTeamAliases`. An alias now applies only while its label has no receiver of its own (a `pagerdutyToken` for paging, an entry of `teams` for tickets), so a replaced team keeps its routes until it is removed from `teams`. `tenet` now pages Team Octopus instead of Team Phoenix.
 - Route `team=moose` alerts like `team=atlas` while Team Moose takes over Team Atlas: Atlas's Slack route matches both labels, and `moose` defaults to an alias of `atlas` in `alerting.pagerdutyTeamAliases` and in the new `alerting.ticketTeamAliases`, which maps a team label to the team whose GitHub ticket route also opens issues for its alerts.
 - CI: run the Go tests once, in `go-build`, and run the Alertmanager integration tests only when Alertmanager files change.
 - The `Mimir Cardinality` datasource goes to Grafana's default organization (org 1), whatever its name.
