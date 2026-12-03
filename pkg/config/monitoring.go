@@ -1,6 +1,8 @@
 package config
 
 import (
+	"fmt"
+	"net/url"
 	"time"
 
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
@@ -58,12 +60,33 @@ type MonitoringConfig struct {
 	// MimirRemoteWriteTimeout is the remote_timeout for the Mimir remote write endpoint in Alloy
 	// agent ConfigMaps (e.g. "60s").
 	MimirRemoteWriteTimeout string
+
+	// ManagementClusterRemoteWriteURL is the Mimir remote write endpoint for the Alloy agent of
+	// the management cluster itself. Mimir runs on the management cluster, so this agent can
+	// reach the Mimir gateway Service directly instead of leaving the cluster to come back in
+	// through the public gateway. The agent keeps sending its basic auth credentials, which the
+	// in-cluster gateway ignores, so any endpoint that accepts them works here.
+	// Empty (default) sends the management cluster's metrics to the public gateway, like the
+	// workload clusters.
+	ManagementClusterRemoteWriteURL string
 }
 
 // Validate validates the monitoring configuration
 func (c MonitoringConfig) Validate() error {
-	// Add validation logic here if needed
-	// For now, monitoring config is always valid
+	if c.ManagementClusterRemoteWriteURL != "" {
+		u, err := url.Parse(c.ManagementClusterRemoteWriteURL)
+		if err != nil {
+			return fmt.Errorf("invalid management cluster remote write URL %q: %w", c.ManagementClusterRemoteWriteURL, err)
+		}
+		if (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+			return fmt.Errorf("invalid management cluster remote write URL %q: must be an http or https URL with a host", c.ManagementClusterRemoteWriteURL)
+		}
+		// The Mimir gateway answers 200 on its root path, so a URL without the push path would
+		// make Alloy count every batch as delivered while Mimir never receives it.
+		if u.Path == "" || u.Path == "/" {
+			return fmt.Errorf("invalid management cluster remote write URL %q: must include the remote write path, e.g. /api/v1/push", c.ManagementClusterRemoteWriteURL)
+		}
+	}
 	return nil
 }
 
