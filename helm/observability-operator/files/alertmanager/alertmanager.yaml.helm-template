@@ -253,25 +253,16 @@ route:
     - team="shield"
     continue: false
 
-  # Team Octopus Slack (Team Octopus took over Phoenix, Rocket, Tenet, Cabbage and
-  # Honeybadger: all their labels until the rename is done).
+  # Team Octopus Slack (Team Octopus took over Phoenix, Rocket, Tenet, Tinkerers, Cabbage
+  # and Honeybadger: all their labels until the rename is done).
   # The old labels are hardcoded here, not read from alerting.pagerdutyTeamAliases or
   # alerting.ticketTeamAliases: removing those aliases leaves this route as it is.
   - receiver: team_octopus_slack
     matchers:
     - severity=~"page|notify"
-    - team=~"octopus|phoenix|rocket|tenet|cabbage|honeybadger"
+    - team=~"octopus|phoenix|rocket|tenet|tinkerers|cabbage|honeybadger"
     - alertname!~"Inhibition.*"
     continue: false
-
-  # Team Tinkerers Slack
-  - receiver: team_tenet_slack
-    repeat_interval: 14d
-    matchers:
-    - severity=~"notify"
-    - team="tinkerers"
-    continue: false
-
 receivers:
 - name: root
 
@@ -374,17 +365,6 @@ receivers:
 - name: team_shield_slack
   slack_configs:
   - channel: '#alert-shield'
-    http_config:
-      authorization:
-        type: Bearer
-        credentials: {{ .Values.alerting.slackAPIToken }}
-      proxy_from_environment: true
-    send_resolved: true
-    actions: *slack-actions
-
-- name: team_tenet_slack
-  slack_configs:
-  - channel: '#alert-tenet'
     http_config:
       authorization:
         type: Bearer

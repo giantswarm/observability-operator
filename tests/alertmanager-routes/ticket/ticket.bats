@@ -48,3 +48,8 @@ load ../helper.bash
   run amtool team=cabbage severity=ticket
   assert_line --partial github_octopus
 }
+
+@test "tinkerers ticket alerts are delivered to Team Octopus's Github route" {
+  run amtool team=tinkerers severity=ticket
+  assert_line github_octopus
+}

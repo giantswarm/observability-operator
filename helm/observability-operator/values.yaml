@@ -55,6 +55,7 @@ alerting:
     moose: atlas
     phoenix: octopus
     rocket: octopus
+    tinkerers: octopus
     cabbage: octopus
     honeybadger: octopus
   # -- Map of team label to the team whose GitHub ticket route opens issues for its alerts instead.
@@ -65,6 +66,7 @@ alerting:
     moose: atlas
     phoenix: octopus
     rocket: octopus
+    tinkerers: octopus
     cabbage: octopus
     honeybadger: octopus
 

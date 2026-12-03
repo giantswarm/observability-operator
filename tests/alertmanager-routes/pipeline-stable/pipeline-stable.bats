@@ -70,6 +70,11 @@ load ../helper.bash
   assert_line --partial pagerduty-octopus
 }
 
+@test "tinkerers paging alerts page Team Octopus through the default alias" {
+  run amtool team=tinkerers severity=page pipeline=stable
+  assert_line --partial pagerduty-octopus
+}
+
 @test "phoenix paging alerts page only Team Octopus although phoenix has its own token" {
   run amtool team=phoenix severity=page pipeline=stable
   assert_line --partial pagerduty-octopus

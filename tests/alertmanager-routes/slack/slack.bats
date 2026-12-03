@@ -111,16 +111,16 @@ load ../helper.bash
   assert_line root
 }
 
-# Slack for Team Tenet and Team Tinkerers
+# Slack for Team Tenet and Team Tinkerers (Team Octopus)
 
 @test "tenet notify alerts are delivered to Team Octopus's Slack" {
   run amtool team=tenet severity=notify
   assert_line team_octopus_slack
 }
 
-@test "tinkerers notify alerts are delivered to slack" {
+@test "tinkerers notify alerts are delivered to Team Octopus's Slack" {
   run amtool team=tinkerers severity=notify
-  assert_line team_tenet_slack
+  assert_line team_octopus_slack
 }
 
 # Slack for Flack alerts
