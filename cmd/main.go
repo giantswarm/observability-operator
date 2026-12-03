@@ -386,8 +386,8 @@ func parseFlags() (err error) {
 	// Alloy pipeline knob flags
 	pflag.StringVar(&cfg.Monitoring.MimirRemoteWriteTimeout, flagMonitoringMimirRemoteWriteTimeout, "60s",
 		"Timeout for Alloy Mimir remote write operations.")
-	pflag.StringVar(&cfg.Monitoring.ManagementClusterRemoteWriteURL, flagMonitoringMCRemoteWriteURL, "http://mimir-gateway.mimir.svc/api/v1/push",
-		"In-cluster Mimir remote write URL for the management cluster's own Alloy agent, which keeps sending its basic auth credentials. Leave empty to use the public gateway.")
+	pflag.StringVar(&cfg.Monitoring.ManagementClusterRemoteWriteURL, flagMonitoringMCRemoteWriteURL, "",
+		"In-cluster Mimir remote write URL for the management cluster's own Alloy agent, e.g. http://mimir-gateway.mimir.svc/api/v1/push. The agent keeps sending its basic auth credentials. Empty (default) uses the public gateway.")
 	pflag.StringVar(&cfg.Logging.LokiMaxBackoffPeriod, flagLoggingLokiMaxBackoffPeriod, "10m",
 		"Maximum backoff period for Alloy Loki remote write retries.")
 	pflag.StringVar(&cfg.Logging.LokiRemoteTimeout, flagLoggingLokiRemoteTimeout, "60s",

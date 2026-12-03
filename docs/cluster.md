@@ -117,8 +117,8 @@ The defaults match upstream Prometheus/Alloy (`capacity: 10000`, `maxSamplesPerS
 
 ## Remote write endpoint of the management cluster
 
-Workload clusters send their metrics to the public Mimir gateway of the installation (`https://mimir.<base domain>/api/v1/push`) with basic auth. The management cluster runs Mimir itself, so its own Alloy-Metrics writes to the Mimir gateway Service in-cluster. It keeps sending its basic auth credentials, so both endpoints accept it: the gateway Service ignores them, authentication is enforced on the public route only.
+By default every cluster, the management cluster included, sends its metrics to the public Mimir gateway of the installation (`https://mimir.<base domain>/api/v1/push`) with basic auth. For the management cluster that is a detour: it runs Mimir itself, so its metrics leave the cluster and come back in through the load balancer.
 
-The in-cluster URL is set with `monitoring.managementClusterRemoteWriteURL` in the operator's Helm values (`--monitoring-management-cluster-remote-write-url`), default `http://mimir-gateway.mimir.svc/api/v1/push`. Set it to `""` to send the management cluster's metrics through the public gateway like a workload cluster.
+Set `monitoring.managementClusterRemoteWriteURL` in the operator's Helm values (`--monitoring-management-cluster-remote-write-url`) to the in-cluster Mimir gateway Service, `http://mimir-gateway.mimir.svc/api/v1/push`, to make the management cluster's own Alloy-Metrics write there instead. It keeps sending its basic auth credentials, so both endpoints accept it: the gateway Service ignores them, authentication is enforced on the public route only. The value must be an `http` or `https` URL including the push path.
 
-Only the remote write changes. The rules sync (`mimir.rules.kubernetes`) and the KEDA query URL keep using the public gateway.
+Only the remote write changes. The rules sync (`mimir.rules.kubernetes`) and the KEDA query URL keep using the public gateway. Workload clusters are never affected.

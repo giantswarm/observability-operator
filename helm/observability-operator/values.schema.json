@@ -306,7 +306,7 @@
                 },
                 "managementClusterRemoteWriteURL": {
                     "type": "string",
-                    "description": "In-cluster Mimir remote write URL for the Alloy agent of the management cluster itself. Empty sends the management cluster's metrics through the public gateway."
+                    "description": "In-cluster Mimir remote write URL for the Alloy agent of the management cluster itself, e.g. http://mimir-gateway.mimir.svc/api/v1/push. Empty (default) sends the management cluster's metrics through the public gateway."
                 },
                 "ruler": {
                     "type": "object",
