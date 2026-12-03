@@ -92,7 +92,7 @@ func (s *Service) GenerateAlloyEventsConfigMapData(ctx context.Context, cluster 
 	}
 
 	// Generate the values YAML that wraps the Alloy config
-	valuesYAML, err := s.generateEventsYAMLConfig(alloyConfig, loggingEnabled, tracingEnabled, monitoringEnabled)
+	valuesYAML, err := s.generateEventsYAMLConfig(alloyConfig, loggingEnabled, tracingEnabled, monitoringEnabled, isWorkloadCluster)
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate events YAML config: %w", err)
 	}
@@ -185,18 +185,20 @@ func (s *Service) generateAlloyEventsConfig(
 	return buf.String(), nil
 }
 
-func (s *Service) generateEventsYAMLConfig(alloyConfig string, loggingEnabled bool, tracingEnabled bool, monitoringEnabled bool) (string, error) {
+func (s *Service) generateEventsYAMLConfig(alloyConfig string, loggingEnabled bool, tracingEnabled bool, monitoringEnabled bool, isWorkloadCluster bool) (string, error) {
 	var buf bytes.Buffer
 
 	data := struct {
 		AlloyConfig       string
 		HasCABundle       bool
+		IsWorkloadCluster bool
 		LoggingEnabled    bool
 		TracingEnabled    bool
 		MonitoringEnabled bool
 	}{
 		AlloyConfig:       alloyConfig,
 		HasCABundle:       s.Config.Cluster.CASecretName != "",
+		IsWorkloadCluster: isWorkloadCluster,
 		LoggingEnabled:    loggingEnabled,
 		TracingEnabled:    tracingEnabled,
 		MonitoringEnabled: monitoringEnabled,

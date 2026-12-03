@@ -8,8 +8,13 @@ networkPolicy:
     egress:
     - toEntities:
       - kube-apiserver
-      - cluster # (needed for access to the gateway)
+    # Observability gateway over HTTPS
+    - toEntities:
       - world
+      toPorts:
+      - ports:
+        - port: "443"
+          protocol: TCP
     # Allow DNS resolution
     - toEndpoints:
       - matchLabels:
@@ -23,11 +28,18 @@ networkPolicy:
         - port: "1053"
           protocol: ANY
     ingress:
-    - toPorts:
+    # Alloy metrics scraped by alloy-metrics
+    - fromEndpoints:
+      - matchLabels:
+          app.kubernetes.io/instance: alloy-metrics
+          app.kubernetes.io/name: alloy
+      toPorts:
       - ports:
-        # Alloy UI and API
         - port: "12345"
           protocol: TCP
+    # OTLP receivers for cluster workloads
+    - toPorts:
+      - ports:
         # OTLP gRPC receiver
         - port: "4317"
           protocol: "TCP"

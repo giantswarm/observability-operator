@@ -13,11 +13,25 @@ networkPolicy:
   cilium:
     # Egress rules define outbound traffic allowed from alloy-logs pods
     egress:
-    # Allow access to Kubernetes API server for cluster operations
+    # Allow access to Kubernetes API server for cluster operations and pod logs
     - toEntities:
       - kube-apiserver
-      - cluster # (needed for access to the gateway)
+    # Observability gateway over HTTPS
+    - toEntities:
       - world
+      toPorts:
+      - ports:
+        - port: "443"
+          protocol: TCP
+    # In-cluster observability gateway, reached after load balancer translation
+    - toEntities:
+      - cluster
+      toPorts:
+      - ports:
+        - port: "443"
+          protocol: TCP
+        - port: "10443"
+          protocol: TCP
     # Allow DNS resolution
     - toEndpoints:
       - matchLabels:

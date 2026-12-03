@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: run the Go tests once, in `go-build`, and run the Alertmanager integration tests only when Alertmanager files change.
 - The `Mimir Cardinality` datasource goes to Grafana's default organization (org 1), whatever its name.
 - Update github.com/go-openapi/runtime to v0.33.5 (giantswarm/observability-operator#1153)
+- Narrow the Alloy network policies: internet egress is limited to HTTPS, in-cluster gateway egress is limited to management clusters and its ports, and the alloy-events metrics port only accepts alloy-metrics.
 
 ### Fixed
 

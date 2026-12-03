@@ -8,8 +8,17 @@ networkPolicy:
     egress:
     - toEntities:
       - kube-apiserver
+    # Scrape targets are user-defined (ServiceMonitors, PodMonitors, ScrapeConfigs),
+    # so in-cluster peers, nodes included, are allowed on every port.
+    - toEntities:
       - cluster
+    # Remote write and external endpoints over HTTPS
+    - toEntities:
       - world
+      toPorts:
+      - ports:
+        - port: "443"
+          protocol: TCP
     - toEndpoints:
       - matchLabels:
           k8s-app: coredns
