@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Write the Grafana organization mapping to the `grafana-mcp-org-mapping` Secret in the `monitoring` namespace, off by default and enabled with `grafana.jwtOrgMappingSecret.enabled: true`.
+
 ### Changed
 
 - Route `team=moose` alerts like `team=atlas` while Team Moose takes over Team Atlas: Atlas's Slack route matches both labels, and `moose` defaults to an alias of `atlas` in `alerting.pagerdutyTeamAliases` and in the new `alerting.ticketTeamAliases`, which maps a team label to the team whose GitHub ticket route also opens issues for its alerts.
