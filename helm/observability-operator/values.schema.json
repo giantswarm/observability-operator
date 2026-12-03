@@ -65,6 +65,12 @@
                 },
                 "slackAPIToken": {
                     "type": "string"
+                },
+                "ticketTeamAliases": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
                 }
             }
         },

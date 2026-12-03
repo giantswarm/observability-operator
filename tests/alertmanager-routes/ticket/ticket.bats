@@ -9,6 +9,11 @@ load ../helper.bash
   assert_line --partial github_atlas
 }
 
+@test "moose ticket alerts are delivered to Team Atlas's Github route" {
+  run amtool team=moose severity=ticket
+  assert_line --partial github_atlas
+}
+
 @test "phoenix ticket alerts are delivered to Github" {
   run amtool team=phoenix severity=ticket
   assert_line --partial github_phoenix
@@ -32,4 +37,10 @@ load ../helper.bash
 @test "tenet ticket alerts are delivered to Github" {
   run amtool team=tenet severity=ticket
   assert_line --partial github_tenet
+}
+
+@test "tenet ticket alerts stay with tenet although tenet pages phoenix" {
+  run amtool team=tenet severity=ticket
+  assert_line github_tenet
+  refute_line --partial github_phoenix
 }
