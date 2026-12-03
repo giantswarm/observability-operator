@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Route `team=moose` alerts like `team=atlas` while Team Moose takes over Team Atlas: Atlas's Slack route matches both labels, and `moose` defaults to an alias of `atlas` in `alerting.pagerdutyTeamAliases` and in the new `alerting.ticketTeamAliases`, which maps a team label to the team whose GitHub ticket route also opens issues for its alerts.
 - CI: run the Go tests once, in `go-build`, and run the Alertmanager integration tests only when Alertmanager files change.
 - The `Mimir Cardinality` datasource goes to Grafana's default organization (org 1), whatever its name.
 - Update github.com/go-openapi/runtime to v0.33.5 (giantswarm/observability-operator#1153)

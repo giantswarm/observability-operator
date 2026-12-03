@@ -50,6 +50,12 @@ alerting:
   # -- Map of team label to the team whose PagerDuty receiver also pages its alerts
   pagerdutyTeamAliases:
     tenet: phoenix
+    moose: atlas
+  # -- Map of team label to the team whose GitHub ticket route also opens issues for its alerts
+  # Once moose is an entry of `teams`, set `moose: null` here and in `pagerdutyTeamAliases`,
+  # or its tickets open two issues and its pages go to two receivers.
+  ticketTeamAliases:
+    moose: atlas
 
 # Cronitor heartbeat monitor operational settings.
 cronitor:
