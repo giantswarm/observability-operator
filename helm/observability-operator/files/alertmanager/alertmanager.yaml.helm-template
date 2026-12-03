@@ -80,14 +80,28 @@ route:
     - migration="app-to-hr"
     continue: false
 
-{{- /* An alias applies only while its label has no receiver of its own, so a team
-       that is being replaced keeps its routes until its entry or token is removed. */}}
+{{- /* An alias sends a team label's alerts to another team. It applies only where
+       the target team is configured: a pagerdutyToken for paging, an entry of teams
+       for tickets. Where it applies, the aliased team's own routes are left out, so
+       an alert never goes to both teams; elsewhere the aliased team keeps its routes. */}}
 {{- $teamNames := list }}
 {{- $pagerdutyTeamNames := list }}
 {{- range $.Values.alerting.teams }}
 {{- $teamNames = append $teamNames .name }}
 {{- if .pagerdutyToken }}
 {{- $pagerdutyTeamNames = append $pagerdutyTeamNames .name }}
+{{- end }}
+{{- end }}
+{{- $pagerdutyAliases := dict }}
+{{- range $alias, $target := $.Values.alerting.pagerdutyTeamAliases }}
+{{- if and $target (has $target $pagerdutyTeamNames) }}
+{{- $_ := set $pagerdutyAliases $alias $target }}
+{{- end }}
+{{- end }}
+{{- $ticketAliases := dict }}
+{{- range $alias, $target := $.Values.alerting.ticketTeamAliases }}
+{{- if and $target (has $target $teamNames) }}
+{{- $_ := set $ticketAliases $alias $target }}
 {{- end }}
 {{- end }}
 
@@ -99,19 +113,19 @@ route:
 
   {{- $team := .name }}
   {{- $pagerdutyTeams := list $team }}
-  {{- range $alias, $target := $.Values.alerting.pagerdutyTeamAliases }}
-  {{- if and (eq $target $team) (not (has $alias $pagerdutyTeamNames)) }}
+  {{- range $alias, $target := $pagerdutyAliases }}
+  {{- if eq $target $team }}
   {{- $pagerdutyTeams = append $pagerdutyTeams $alias }}
   {{- end }}
   {{- end }}
   {{- $ticketTeams := list $team }}
-  {{- range $alias, $target := $.Values.alerting.ticketTeamAliases }}
-  {{- if and (eq $target $team) (not (has $alias $teamNames)) }}
+  {{- range $alias, $target := $ticketAliases }}
+  {{- if eq $target $team }}
   {{- $ticketTeams = append $ticketTeams $alias }}
   {{- end }}
   {{- end }}
 
-  {{- if .pagerdutyToken }}
+  {{- if and .pagerdutyToken (not (hasKey $pagerdutyAliases $team)) }}
 
   {{- if eq $.Values.managementCluster.pipeline "stable" }}
   # PagerDuty pipeline=stable anytime
@@ -169,12 +183,15 @@ route:
     continue: true
   {{- end }}
 
+  {{- if not (hasKey $ticketAliases $team) }}
+
   # Github route
   - receiver: github_{{ .name }}
     matchers:
     - severity=~"ticket"
     - team=~"{{ join "|" $ticketTeams }}"
     continue: true
+  {{- end }}
 {{- end }}
 
   # Team Atlas Slack (Team Moose took over Atlas: both labels until the rename is done).
@@ -221,10 +238,10 @@ route:
     - alertname!~"Inhibition.*"
     continue: false
 
-  # Team Phoenix Slack
-  - receiver: team_phoenix_slack
+  # Team Octopus Slack: silenced sloth pages (Team Octopus took over Phoenix).
+  - receiver: team_octopus_slack
     matchers:
-    - team="phoenix"
+    - team=~"octopus|phoenix"
     - sloth_severity="page"
     - silence="true"
     continue: false
@@ -236,34 +253,23 @@ route:
     - team="shield"
     continue: false
 
-  # Team Rocket Slack
-  - receiver: team_rocket_slack
-    matchers:
-    - severity=~"page|notify"
-    - team="rocket"
-    continue: false
-
-  # Team Honeybadger Slack
-  - receiver: team_honeybadger_slack
-    matchers:
-    - severity=~"page|notify"
-    - team="honeybadger"
-    continue: false
-
-  # Team Octopus Slack
+  # Team Octopus Slack (Team Octopus took over Phoenix, Rocket, Tenet, Cabbage and
+  # Honeybadger: all their labels until the rename is done).
+  # The old labels are hardcoded here, not read from alerting.pagerdutyTeamAliases or
+  # alerting.ticketTeamAliases: removing those aliases leaves this route as it is.
   - receiver: team_octopus_slack
     matchers:
     - severity=~"page|notify"
-    - team="octopus"
+    - team=~"octopus|phoenix|rocket|tenet|cabbage|honeybadger"
     - alertname!~"Inhibition.*"
     continue: false
 
-  # Team Tenet Slack
+  # Team Tinkerers Slack
   - receiver: team_tenet_slack
     repeat_interval: 14d
     matchers:
     - severity=~"notify"
-    - team=~"tenet|tinkerers"
+    - team="tinkerers"
     continue: false
 
 receivers:
@@ -365,36 +371,6 @@ receivers:
     send_resolved: true
     actions: *slack-actions
 
-- name: team_phoenix_slack
-  slack_configs:
-  {{- if eq .Values.managementCluster.pipeline "stable" }}
-  - channel: '#alert-phoenix'
-  {{- else }}
-  - channel: '#alert-phoenix-test'
-  {{- end }}
-    http_config:
-      authorization:
-        type: Bearer
-        credentials: {{ .Values.alerting.slackAPIToken }}
-      proxy_from_environment: true
-    send_resolved: true
-    actions: *slack-actions
-
-- name: team_rocket_slack
-  slack_configs:
-  {{- if eq .Values.managementCluster.pipeline "stable" }}
-  - channel: '#alert-rocket'
-  {{- else }}
-  - channel: '#alert-rocket-test'
-  {{- end }}
-    http_config:
-      authorization:
-        type: Bearer
-        credentials: {{ .Values.alerting.slackAPIToken }}
-      proxy_from_environment: true
-    send_resolved: true
-    actions: *slack-actions
-
 - name: team_shield_slack
   slack_configs:
   - channel: '#alert-shield'
@@ -409,17 +385,6 @@ receivers:
 - name: team_tenet_slack
   slack_configs:
   - channel: '#alert-tenet'
-    http_config:
-      authorization:
-        type: Bearer
-        credentials: {{ .Values.alerting.slackAPIToken }}
-      proxy_from_environment: true
-    send_resolved: true
-    actions: *slack-actions
-
-- name: team_honeybadger_slack
-  slack_configs:
-  - channel: '#alert-honeybadger'
     http_config:
       authorization:
         type: Bearer
