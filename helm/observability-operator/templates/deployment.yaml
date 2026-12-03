@@ -115,7 +115,8 @@ spec:
         {{- with .metricsDrop }}
         {{- /* Fail the release on an invalid regex instead of the operator at startup. */}}
         {{- range $name, $rule := . }}
-        {{- if $rule }}
+        {{- /* Disabled rules are skipped, as the operator skips them. */}}
+        {{- if and $rule (ne (toString $rule.enabled) "false") }}
         {{- $_ := mustRegexMatch $rule.regex "" }}
         {{- range $label, $regex := $rule.labels }}
         {{- $_ := mustRegexMatch $regex "" }}

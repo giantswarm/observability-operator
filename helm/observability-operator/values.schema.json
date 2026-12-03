@@ -321,10 +321,23 @@
                                 }
                             }
                         },
-                        "required": [
-                            "regex"
-                        ],
-                        "additionalProperties": false
+                        "additionalProperties": false,
+                        "description": "A rule. regex is required unless the rule is disabled with enabled: false, so a configuration layer can keep disabling a rule that was removed from the layer below.",
+                        "if": {
+                            "properties": {
+                                "enabled": {
+                                    "const": false
+                                }
+                            },
+                            "required": [
+                                "enabled"
+                            ]
+                        },
+                        "else": {
+                            "required": [
+                                "regex"
+                            ]
+                        }
                     }
                 },
                 "ruler": {

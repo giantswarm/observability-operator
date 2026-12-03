@@ -129,6 +129,7 @@ func TestMonitoringConfigValidateMetricsDrop(t *testing.T) {
 	}{
 		{name: "no rules"},
 		{name: "valid rule", drop: map[string]*MetricsDropRule{"ok": {Labels: map[string]string{testJobLabel: "apiserver"}, Regex: "etcd_requests_total", Tenants: []string{testDefaultTenant}}}},
+		{name: "disabled rule without regex is ignored", drop: map[string]*MetricsDropRule{"gone-upstream": {Enabled: boolPtr(false)}}},
 		{name: "disabled invalid rule is ignored", drop: map[string]*MetricsDropRule{"off": {Regex: "(", Enabled: boolPtr(false)}}},
 		{name: "empty regex", drop: map[string]*MetricsDropRule{"empty": {Labels: map[string]string{testJobLabel: "kubelet"}}}, wantErr: `metrics drop rule "empty": regex is empty`},
 		{name: "invalid regex", drop: map[string]*MetricsDropRule{"broken": {Regex: "go_(gc"}}, wantErr: `metrics drop rule "broken": invalid regex`},
