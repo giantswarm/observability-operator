@@ -115,6 +115,19 @@ spec:
         - --monitoring-vcenter-enabled={{ .enabled }}
         {{- end }}
         - --monitoring-mimir-remote-write-timeout={{ .mimirRemoteWriteTimeout }}
+        {{- with .metricsDrop }}
+        {{- /* Fail the release on an invalid regex instead of the operator at startup. */}}
+        {{- range $name, $rule := . }}
+        {{- /* Disabled rules are skipped, as the operator skips them. */}}
+        {{- if and $rule (ne (toString $rule.enabled) "false") }}
+        {{- $_ := mustRegexMatch $rule.regex "" }}
+        {{- range $label, $regex := $rule.labels }}
+        {{- $_ := mustRegexMatch $regex "" }}
+        {{- end }}
+        {{- end }}
+        {{- end }}
+        - {{ printf "--monitoring-metrics-drop=%s" (toJson .) | quote }}
+        {{- end }}
         {{- with .ruler }}
         - --monitoring-ruler-url={{ .url }}
         {{- end }}

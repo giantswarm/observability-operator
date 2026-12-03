@@ -304,6 +304,66 @@
                     "type": "string",
                     "description": "Timeout for Alloy Mimir remote write operations"
                 },
+                "metricsDrop": {
+                    "type": "object",
+                    "description": "Named rules for series Alloy drops before remote write. A null rule or enabled: false turns an inherited rule off.",
+                    "additionalProperties": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Set to false to turn the rule off. Unset means enabled."
+                            },
+                            "labels": {
+                                "type": "object",
+                                "description": "Label name to regex the label value must fully match, e.g. job: kubelet. External labels such as cluster_id are set before the rule runs.",
+                                "propertyNames": {
+                                    "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
+                                    "not": {
+                                        "const": "__name__"
+                                    }
+                                },
+                                "additionalProperties": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "regex": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "Regex fully matched against the metric name."
+                            },
+                            "tenants": {
+                                "type": "array",
+                                "description": "Tenants whose remote write the rule applies to. Empty means the default tenant only.",
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "description": "A rule. regex is required unless the rule is disabled with enabled: false, so a configuration layer can keep disabling a rule that was removed from the layer below.",
+                        "if": {
+                            "properties": {
+                                "enabled": {
+                                    "const": false
+                                }
+                            },
+                            "required": [
+                                "enabled"
+                            ]
+                        },
+                        "else": {
+                            "required": [
+                                "regex"
+                            ]
+                        }
+                    }
+                },
                 "ruler": {
                     "type": "object",
                     "properties": {

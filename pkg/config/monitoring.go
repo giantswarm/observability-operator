@@ -1,6 +1,10 @@
 package config
 
 import (
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
 	"time"
 
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
@@ -24,6 +28,103 @@ type QueueConfig struct {
 	MinShards         *int
 	RetryOnHttp429    *bool
 	SampleAgeLimit    *string
+}
+
+// metricNameLabel is the label holding the metric name, which a rule's Regex matches.
+const metricNameLabel = "__name__"
+
+// labelNamePattern is the Prometheus label name syntax.
+var labelNamePattern = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
+
+// MetricsDropRule drops matching series in Alloy before they are remote-written to Mimir.
+// All regexes are fully anchored, like any Prometheus relabel regex.
+type MetricsDropRule struct {
+	// Enabled set to false turns the rule off, so a configuration layer can disable a
+	// rule it inherits without restating the others. Unset means enabled.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Labels restricts the rule to series whose label values match these regexes, for example
+	// {"job": "kubelet", "metrics_path": "/metrics"}. External labels such as cluster_id are
+	// already set when the rule runs. A regex that matches "" also matches series without the label.
+	Labels map[string]string `json:"labels,omitempty"`
+	// Regex is matched against the metric name.
+	Regex string `json:"regex"`
+	// Tenants the rule applies to. Empty means the default tenant only.
+	Tenants []string `json:"tenants,omitempty"`
+}
+
+// IsEnabled reports whether the rule applies. A nil rule is how a configuration layer
+// removes an inherited rule, so it counts as disabled.
+func (r *MetricsDropRule) IsEnabled() bool {
+	return r != nil && (r.Enabled == nil || *r.Enabled)
+}
+
+// AppliesTo reports whether the rule applies to the remote write of the given tenant.
+func (r *MetricsDropRule) AppliesTo(tenant, defaultTenant string) bool {
+	if len(r.Tenants) == 0 {
+		return tenant == defaultTenant
+	}
+	return slices.Contains(r.Tenants, tenant)
+}
+
+// labelNames returns the names in Labels, sorted so the rendered configuration is stable.
+func (r *MetricsDropRule) labelNames() []string {
+	names := make([]string, 0, len(r.Labels))
+	for name := range r.Labels {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names
+}
+
+// SourceLabels returns the relabel source labels, in the order RelabelRegex expects.
+func (r *MetricsDropRule) SourceLabels() []string {
+	return append(r.labelNames(), metricNameLabel)
+}
+
+// RelabelRegex returns the regex matched against SourceLabels joined with ";".
+func (r *MetricsDropRule) RelabelRegex() string {
+	parts := []string{}
+	for _, name := range r.labelNames() {
+		parts = append(parts, "(?:"+r.Labels[name]+")")
+	}
+	return strings.Join(append(parts, "(?:"+r.Regex+")"), ";")
+}
+
+func (r *MetricsDropRule) validate() error {
+	if r.Regex == "" {
+		return fmt.Errorf("regex is empty")
+	}
+	if _, err := regexp.Compile(r.Regex); err != nil {
+		return fmt.Errorf("invalid regex: %w", err)
+	}
+	for _, name := range r.labelNames() {
+		if name == metricNameLabel || !labelNamePattern.MatchString(name) {
+			return fmt.Errorf("invalid label name %q", name)
+		}
+		if r.Labels[name] == "" {
+			return fmt.Errorf("label %q: regex is empty", name)
+		}
+		if _, err := regexp.Compile(r.Labels[name]); err != nil {
+			return fmt.Errorf("label %q: invalid regex: %w", name, err)
+		}
+	}
+	if slices.Contains(r.Tenants, "") {
+		return fmt.Errorf("empty tenant")
+	}
+	return nil
+}
+
+// EnabledMetricsDropRuleNames returns the names of the enabled rules, sorted so the rendered
+// Alloy configuration is stable.
+func (c MonitoringConfig) EnabledMetricsDropRuleNames() []string {
+	names := []string{}
+	for name, rule := range c.MetricsDrop {
+		if rule.IsEnabled() {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
 }
 
 // MonitoringConfig represents the configuration used by the monitoring package.
@@ -58,12 +159,19 @@ type MonitoringConfig struct {
 	// MimirRemoteWriteTimeout is the remote_timeout for the Mimir remote write endpoint in Alloy
 	// agent ConfigMaps (e.g. "60s").
 	MimirRemoteWriteTimeout string
+
+	// MetricsDrop holds named rules for series Alloy drops before remote write. Rules are keyed
+	// by name so each configuration layer can add, replace or disable one of them.
+	MetricsDrop map[string]*MetricsDropRule
 }
 
 // Validate validates the monitoring configuration
 func (c MonitoringConfig) Validate() error {
-	// Add validation logic here if needed
-	// For now, monitoring config is always valid
+	for _, name := range c.EnabledMetricsDropRuleNames() {
+		if err := c.MetricsDrop[name].validate(); err != nil {
+			return fmt.Errorf("metrics drop rule %q: %w", name, err)
+		}
+	}
 	return nil
 }
 

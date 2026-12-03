@@ -114,3 +114,50 @@ Note that shards come in two independent flavours:
 | `max_shards` / `min_shards` | Remote write concurrency *inside each pod*, autoscaled by Alloy | `monitoring.queueConfig` |
 
 The defaults match upstream Prometheus/Alloy (`capacity: 10000`, `maxSamplesPerSend: 2000`, `maxShards: 50`), with `sampleAgeLimit: 30m` as a Giant Swarm addition. When tuning, keep `capacity` well above `maxSamplesPerSend` — if `capacity` is the smaller of the two, Prometheus gives each shard a single-batch channel and the queue loses its buffer.
+
+## Dropping metrics before remote write
+
+`monitoring.metricsDrop` holds named rules for series Alloy-Metrics drops before sending them to Mimir. Like the queue settings it is **installation-level only**: set it in the operator's Helm values (`shared-configs` for the fleet default, an installation's configs repo for overrides), or with `--monitoring-metrics-drop` (a JSON object of the same shape) when running the binary directly.
+
+```yaml
+monitoring:
+  metricsDrop:
+    kubelet-go-runtime:
+      labels:
+        job: kubelet
+        metrics_path: /metrics
+      regex: go_(cgo|cpu_classes|gc|godebug|memory_classes|memstats|sched|sync)_.+|go_(info|threads)
+    workload-cluster-only:
+      labels:
+        cluster_type: workload_cluster
+      regex: kube_secret_owner
+```
+
+- **`regex`** is matched against the metric name. **`labels`** maps label names to regexes the label value must match. All regexes are fully anchored, like any Prometheus relabel regex, so `job: kubelet` matches exactly `kubelet`.
+- **Every cluster of the installation**, the management cluster included, gets the same rules. To target some clusters, filter on an external label: `cluster_id`, `cluster_type`, `organization`, `provider`, … are already set when the rules run.
+- **A filter on a label the series doesn't have drops nothing**, because a missing label is the empty string. For example `metrics_path` only exists on the kubelet's series. The exception is a label regex that matches the empty string, such as `.*`, which also matches series without the label. Label values containing `;` are not supported, since the source labels are joined with `;`.
+- **`tenants`** lists the tenants whose remote write the rule applies to. Empty means the default tenant only, so a rule never drops a customer tenant's metrics unless that tenant is listed.
+- **A tenant that doesn't exist matches nothing, without an error.** A typo such as `tenants: [giantswram]` passes every check and the rule has no effect. Check the tenant names against the installation's tenants.
+- Rules are keyed by name so a configuration layer can add or replace one rule, or turn an inherited one off with `enabled: false` (or by setting it to `null`), without restating the others. A list would be replaced as a whole by the layer above it.
+
+Each rule becomes a `write_relabel_config` with `action = "drop"` on the tenant's `prometheus.remote_write` endpoint, in rule-name order. The chart rejects a rule with an empty or invalid regex, an invalid label name or an unknown field, so a typo fails the Helm release instead of the operator. The operator validates the same again at startup.
+
+### Check a rule before enabling it
+
+Run the rule as a query against the installation's Mimir, with the same regexes, and filtered on the tenant. It returns the series the rule would drop, by metric name. An empty result means the rule drops nothing, usually a misspelled label value:
+
+```promql
+count by (__name__) ({__name__=~"go_(gc|memstats)_.+|go_info", job="kubelet", metrics_path="/metrics"})
+```
+
+Check the names it returns against alerts, recording rules and dashboards before you enable it.
+
+### Watch the effect
+
+The **Prometheus / Remote Write** dashboard shows it in its "Dropped Samples" panel, together with samples dropped for other reasons. For what the rules drop alone, for all rules of a remote write together:
+
+```promql
+sum by (cluster_id) (rate(prometheus_remote_storage_samples_dropped_total{reason="dropped_series"}[5m]))
+```
+
+Changing or reverting a rule is a configuration change on the management cluster: the operator regenerates every cluster's Alloy-Metrics configuration, with no app or cluster release.
