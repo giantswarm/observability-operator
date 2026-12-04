@@ -81,20 +81,10 @@ route:
     continue: false
 
 {{- /* An alias sends a team label's alerts to another team, and the aliased team's
-       own routes are left out, so an alert never goes to both teams. An alias set to
-       null is ignored. */}}
-{{- $pagerdutyAliases := dict }}
-{{- range $alias, $target := $.Values.alerting.pagerdutyTeamAliases }}
-{{- if $target }}
-{{- $_ := set $pagerdutyAliases $alias $target }}
-{{- end }}
-{{- end }}
-{{- $ticketAliases := dict }}
-{{- range $alias, $target := $.Values.alerting.ticketTeamAliases }}
-{{- if $target }}
-{{- $_ := set $ticketAliases $alias $target }}
-{{- end }}
-{{- end }}
+       own routes are left out, so an alert never goes to both teams. Helm drops an
+       alias set to null. */}}
+{{- $pagerdutyAliases := $.Values.alerting.pagerdutyTeamAliases }}
+{{- $ticketAliases := $.Values.alerting.ticketTeamAliases }}
 
 {{- range $.Values.alerting.teams }}
 
