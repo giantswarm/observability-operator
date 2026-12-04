@@ -100,7 +100,8 @@ route:
   {{- end }}
   {{- end }}
 
-  {{- if .pagerdutyToken }}
+  {{- /* An aliased team's alerts page its alias target only, never both teams. */}}
+  {{- if and .pagerdutyToken (not (hasKey $.Values.alerting.pagerdutyTeamAliases $team)) }}
 
   {{- if eq $.Values.managementCluster.pipeline "stable" }}
   # PagerDuty pipeline=stable anytime
@@ -158,12 +159,16 @@ route:
     continue: true
   {{- end }}
 
+  {{- /* An aliased team's tickets go to its alias target only, never both teams. */}}
+  {{- if not (hasKey $.Values.alerting.ticketTeamAliases $team) }}
+
   # Github route
   - receiver: github_{{ .name }}
     matchers:
     - severity=~"ticket"
     - team=~"{{ join "|" $ticketTeams }}"
     continue: true
+  {{- end }}
 {{- end }}
 
   # Team Atlas Slack (Team Moose took over Atlas: both labels until the rename is done).
@@ -210,10 +215,10 @@ route:
     - alertname!~"Inhibition.*"
     continue: false
 
-  # Team Phoenix Slack
-  - receiver: team_phoenix_slack
+  # Team Octopus Slack: silenced sloth pages (Team Octopus took over Phoenix).
+  - receiver: team_octopus_slack
     matchers:
-    - team="phoenix"
+    - team=~"octopus|phoenix"
     - sloth_severity="page"
     - silence="true"
     continue: false
@@ -225,26 +230,24 @@ route:
     - team="shield"
     continue: false
 
-  # Team Rocket Slack
-  - receiver: team_rocket_slack
+  # Team Octopus Slack (Team Octopus took over Phoenix, Rocket, Tenet, Tinkerers, Cabbage
+  # and Honeybadger: all their labels until the rename is done).
+  # The old labels are hardcoded here, not read from alerting.pagerdutyTeamAliases or
+  # alerting.ticketTeamAliases: removing those aliases leaves this route as it is.
+  - receiver: team_octopus_slack
     matchers:
+    {{- if eq .Values.managementCluster.pipeline "stable" }}
+    - severity="notify"
+    {{- else }}
     - severity=~"page|notify"
-    - team="rocket"
-    continue: false
-
-  # Team Honeybadger Slack
-  - receiver: team_honeybadger_slack
-    matchers:
-    - severity=~"page|notify"
-    - team="honeybadger"
-    continue: false
-
-  # Team Tenet Slack
-  - receiver: team_tenet_slack
-    repeat_interval: 14d
-    matchers:
-    - severity=~"notify"
-    - team=~"tenet|tinkerers"
+    {{- end }}
+    - team=~"octopus|phoenix|rocket|tenet|tinkerers|cabbage|honeybadger"
+    - alertname!~"Inhibition.*"
+    {{- if has .Values.managementCluster.pipeline (list "testing" "stable-testing") }}
+    # Test installations: no Slack notifications outside business hours.
+    active_time_intervals:
+    - business-hours
+    {{- end }}
     continue: false
 
 receivers:
@@ -346,36 +349,6 @@ receivers:
     send_resolved: true
     actions: *slack-actions
 
-- name: team_phoenix_slack
-  slack_configs:
-  {{- if eq .Values.managementCluster.pipeline "stable" }}
-  - channel: '#alert-phoenix'
-  {{- else }}
-  - channel: '#alert-phoenix-test'
-  {{- end }}
-    http_config:
-      authorization:
-        type: Bearer
-        credentials: {{ .Values.alerting.slackAPIToken }}
-      proxy_from_environment: true
-    send_resolved: true
-    actions: *slack-actions
-
-- name: team_rocket_slack
-  slack_configs:
-  {{- if eq .Values.managementCluster.pipeline "stable" }}
-  - channel: '#alert-rocket'
-  {{- else }}
-  - channel: '#alert-rocket-test'
-  {{- end }}
-    http_config:
-      authorization:
-        type: Bearer
-        credentials: {{ .Values.alerting.slackAPIToken }}
-      proxy_from_environment: true
-    send_resolved: true
-    actions: *slack-actions
-
 - name: team_shield_slack
   slack_configs:
   - channel: '#alert-shield'
@@ -387,20 +360,13 @@ receivers:
     send_resolved: true
     actions: *slack-actions
 
-- name: team_tenet_slack
+- name: team_octopus_slack
   slack_configs:
-  - channel: '#alert-tenet'
-    http_config:
-      authorization:
-        type: Bearer
-        credentials: {{ .Values.alerting.slackAPIToken }}
-      proxy_from_environment: true
-    send_resolved: true
-    actions: *slack-actions
-
-- name: team_honeybadger_slack
-  slack_configs:
-  - channel: '#alert-honeybadger'
+  {{- if eq .Values.managementCluster.pipeline "stable" }}
+  - channel: '#alert-octopus'
+  {{- else }}
+  - channel: '#alert-octopus-test'
+  {{- end }}
     http_config:
       authorization:
         type: Bearer

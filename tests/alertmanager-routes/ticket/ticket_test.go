@@ -70,8 +70,8 @@ func TestTeamsTicketRouting(t *testing.T) {
 			},
 			Expectations: []helper.Expectation{
 				{
-					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/phoenix",
-					BodyParts: []string{`{"receiver":"github_phoenix","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketPhoenixAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"phoenix"}`},
+					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/octopus",
+					BodyParts: []string{`{"receiver":"github_octopus","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketPhoenixAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"phoenix"}`},
 				},
 			},
 		},
@@ -112,8 +112,8 @@ func TestTeamsTicketRouting(t *testing.T) {
 			},
 			Expectations: []helper.Expectation{
 				{
-					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/rocket",
-					BodyParts: []string{`{"receiver":"github_rocket","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketRocketAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"rocket"}`},
+					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/octopus",
+					BodyParts: []string{`{"receiver":"github_octopus","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketRocketAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"rocket"}`},
 				},
 			},
 		},
@@ -133,8 +133,8 @@ func TestTeamsTicketRouting(t *testing.T) {
 			},
 			Expectations: []helper.Expectation{
 				{
-					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/honeybadger",
-					BodyParts: []string{`{"receiver":"github_honeybadger","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketHoneybadgerAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"honeybadger"}`},
+					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/octopus",
+					BodyParts: []string{`{"receiver":"github_octopus","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketHoneybadgerAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"honeybadger"}`},
 				},
 			},
 		},
@@ -154,8 +154,8 @@ func TestTeamsTicketRouting(t *testing.T) {
 			},
 			Expectations: []helper.Expectation{
 				{
-					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/tenet",
-					BodyParts: []string{`{"receiver":"github_tenet","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketTeamAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"tenet"}`},
+					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/octopus",
+					BodyParts: []string{`{"receiver":"github_octopus","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketTeamAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"tenet"}`},
 				},
 			},
 		},
