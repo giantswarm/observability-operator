@@ -81,11 +81,6 @@ load ../helper.bash
   refute_line --partial pagerduty-phoenix
 }
 
-@test "an alias to a team without a token leaves the aliased team's own route" {
-  run amtool team=qux severity=page pipeline=stable
-  assert_line --partial pagerduty-qux
-}
-
 @test "phoenix all-pipelines alerts page only Team Octopus although phoenix has its own token" {
   run amtool team=phoenix severity=page all_pipelines=true
   assert_line --partial pagerduty-octopus

@@ -48,8 +48,7 @@ alerting:
   #    pagerdutyToken: token-for-teamA
   teams: []
   # -- Map of team label to the team whose PagerDuty receiver pages its alerts instead.
-  # It applies only where the target team has a `pagerdutyToken`; there it also replaces
-  # the aliased team's own PagerDuty routes. Set an alias to null to stop it.
+  # It replaces the aliased team's own PagerDuty routes. Set an alias to null to stop it.
   pagerdutyTeamAliases:
     tenet: octopus
     moose: atlas
@@ -59,8 +58,7 @@ alerting:
     cabbage: octopus
     honeybadger: octopus
   # -- Map of team label to the team whose GitHub ticket route opens issues for its alerts instead.
-  # It applies only where the target team is an entry of `teams`; there it also replaces
-  # the aliased team's own GitHub route. Set an alias to null to stop it.
+  # It replaces the aliased team's own GitHub route. Set an alias to null to stop it.
   ticketTeamAliases:
     tenet: octopus
     moose: atlas

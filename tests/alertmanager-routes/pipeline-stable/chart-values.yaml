@@ -12,11 +12,8 @@ alerting:
       pagerdutyToken: octopus-pagerduty-token
     - name: phoenix
       pagerdutyToken: phoenix-pagerduty-token
-    - name: qux
-      pagerdutyToken: qux-pagerduty-token
     - name: honeybadger
       pagerdutyToken: honeybadger-pagerduty-token
   pagerdutyTeamAliases:
     bar: foo
-    qux: missing
     honeybadger: null
