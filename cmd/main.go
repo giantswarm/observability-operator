@@ -143,6 +143,7 @@ const (
 	flagGrafanaJWTOrgMappingSecretEnabled   = "grafana-jwt-org-mapping-secret-enabled"   // nolint:gosec // G101: CLI flag name, not a credential
 	flagGrafanaJWTOrgMappingSecretNamespace = "grafana-jwt-org-mapping-secret-namespace" // nolint:gosec // G101: CLI flag name, not a credential
 	flagGrafanaJWTOrgMappingSecretName      = "grafana-jwt-org-mapping-secret-name"      // nolint:gosec // G101: CLI flag name, not a credential
+	flagGrafanaJWTOrgMappingDeploymentName  = "grafana-jwt-org-mapping-deployment-name"
 
 	// Default tenant flag name
 	flagDefaultTenant = "default-tenant"
@@ -371,12 +372,14 @@ func parseFlags() (err error) {
 		"Name of the Kubernetes secret containing the Grafana Gateway TLS certificate.")
 	pflag.BoolVar(&cfg.Grafana.SSOOrgMappingEnabled, flagGrafanaSSOOrgMappingEnabled, true,
 		"Write the Grafana generic_oauth org_mapping from GrafanaOrganization RBAC settings. When disabled, SSO settings are left untouched, and spec.rbac is ignored unless the JWT org mapping Secret is enabled.")
-	pflag.BoolVar(&cfg.Grafana.JWTOrgMappingSecretEnabled, flagGrafanaJWTOrgMappingSecretEnabled, false,
+	pflag.BoolVar(&cfg.Grafana.JWTOrgMappingSecretEnabled, flagGrafanaJWTOrgMappingSecretEnabled, true,
 		"Write the Grafana org mapping from GrafanaOrganization RBAC settings to the JWT org mapping Secret, for Grafana JWT authentication.")
 	pflag.StringVar(&cfg.Grafana.JWTOrgMappingSecretNamespace, flagGrafanaJWTOrgMappingSecretNamespace, "monitoring",
 		"Kubernetes namespace of the JWT org mapping Secret.")
 	pflag.StringVar(&cfg.Grafana.JWTOrgMappingSecretName, flagGrafanaJWTOrgMappingSecretName, "grafana-mcp-org-mapping",
 		"Name of the JWT org mapping Secret.")
+	pflag.StringVar(&cfg.Grafana.JWTOrgMappingDeploymentName, flagGrafanaJWTOrgMappingDeploymentName, "grafana-mcp",
+		"Name of the Deployment rolled when the JWT org mapping changes. It runs in the namespace of the JWT org mapping Secret.")
 
 	// Default tenant flag
 	pflag.StringVar(&cfg.DefaultTenant, flagDefaultTenant, "giantswarm",
