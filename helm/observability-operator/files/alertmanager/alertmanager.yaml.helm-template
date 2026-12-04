@@ -80,12 +80,6 @@ route:
     - migration="app-to-hr"
     continue: false
 
-{{- /* An alias sends a team label's alerts to another team, and the aliased team's
-       own routes are left out, so an alert never goes to both teams. Helm drops an
-       alias set to null. */}}
-{{- $pagerdutyAliases := $.Values.alerting.pagerdutyTeamAliases }}
-{{- $ticketAliases := $.Values.alerting.ticketTeamAliases }}
-
 {{- range $.Values.alerting.teams }}
 
   {{- if not .name }}
@@ -94,19 +88,20 @@ route:
 
   {{- $team := .name }}
   {{- $pagerdutyTeams := list $team }}
-  {{- range $alias, $target := $pagerdutyAliases }}
+  {{- range $alias, $target := $.Values.alerting.pagerdutyTeamAliases }}
   {{- if eq $target $team }}
   {{- $pagerdutyTeams = append $pagerdutyTeams $alias }}
   {{- end }}
   {{- end }}
   {{- $ticketTeams := list $team }}
-  {{- range $alias, $target := $ticketAliases }}
+  {{- range $alias, $target := $.Values.alerting.ticketTeamAliases }}
   {{- if eq $target $team }}
   {{- $ticketTeams = append $ticketTeams $alias }}
   {{- end }}
   {{- end }}
 
-  {{- if and .pagerdutyToken (not (hasKey $pagerdutyAliases $team)) }}
+  {{- /* An aliased team's alerts page its alias target only, never both teams. */}}
+  {{- if and .pagerdutyToken (not (hasKey $.Values.alerting.pagerdutyTeamAliases $team)) }}
 
   {{- if eq $.Values.managementCluster.pipeline "stable" }}
   # PagerDuty pipeline=stable anytime
@@ -164,7 +159,8 @@ route:
     continue: true
   {{- end }}
 
-  {{- if not (hasKey $ticketAliases $team) }}
+  {{- /* An aliased team's tickets go to its alias target only, never both teams. */}}
+  {{- if not (hasKey $.Values.alerting.ticketTeamAliases $team) }}
 
   # Github route
   - receiver: github_{{ .name }}
