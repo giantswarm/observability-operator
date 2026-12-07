@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.90.0] - 2026-12-07
+
 ### Added
 
 - Add `monitoring.managementClusterRemoteWriteURL` to send the management cluster's metrics to Mimir inside the cluster.
@@ -14,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Route Team Octopus's alerts: Team Octopus takes over Phoenix, Rocket, Tenet (formerly Tinkerers), Cabbage and Honeybadger. `phoenix`, `rocket`, `tenet`, `tinkerers`, `cabbage` and `honeybadger` default to aliases of `octopus` in `alerting.pagerdutyTeamAliases` and `alerting.ticketTeamAliases`, and their Slack alerts go to `#alert-octopus` (`#alert-octopus-test` on test installations, during business hours) with `team=octopus`'s: notify alerts on stable installations, page and notify alerts elsewhere. An alias now replaces the aliased team's own routes, so no alert goes to two teams. `#alert-phoenix`, `#alert-rocket`, `#alert-honeybadger` and `#alert-tenet` get no more alerts, and `Inhibition*` alerts of these teams are no longer posted to Slack.
 - Route `team=moose` alerts like `team=atlas` while Team Moose takes over Team Atlas: Atlas's Slack route matches both labels, and `moose` defaults to an alias of `atlas` in `alerting.pagerdutyTeamAliases` and in the new `alerting.ticketTeamAliases`, which maps a team label to the team whose GitHub ticket route also opens issues for its alerts.
 - CI: run the Go tests once, in `go-build`, and run the Alertmanager integration tests only when Alertmanager files change.
 - The `Mimir Cardinality` datasource goes to Grafana's default organization (org 1), whatever its name.
@@ -1403,7 +1406,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initialize project and create heartbeat for the installation.
 
-[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.89.1...HEAD
+[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.90.0...HEAD
+[0.90.0]: https://github.com/giantswarm/observability-operator/compare/v0.89.1...v0.90.0
 [0.89.1]: https://github.com/giantswarm/observability-operator/compare/v0.89.0...v0.89.1
 [0.89.0]: https://github.com/giantswarm/observability-operator/compare/v0.88.0...v0.89.0
 [0.88.0]: https://github.com/giantswarm/observability-operator/compare/v0.87.0...v0.88.0
