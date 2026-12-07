@@ -95,3 +95,4 @@ UI saves are blocked. Dashboard changes go through the ConfigMap. Exiting edit m
 - Operator-managed folders are tracked by UID. If a folder is renamed manually in Grafana, the operator will rename it back to match the path.
 - Empty operator-managed folders are deleted when no dashboard references them.
 - Each dashboard carries the annotations `grafana.app/managedBy: kubectl`, `grafana.app/managerId: observability-operator` and `grafana.app/sourcePath: configmap <namespace>/<name>`.
+- Dashboards created in the Grafana UI persist in Grafana's database. The operator never deletes dashboards it did not provision.
