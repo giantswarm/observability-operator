@@ -116,6 +116,7 @@ spec:
         - --monitoring-vcenter-enabled={{ .enabled }}
         {{- end }}
         - --monitoring-mimir-remote-write-timeout={{ .mimirRemoteWriteTimeout }}
+        - --monitoring-management-cluster-remote-write-url={{ .managementClusterRemoteWriteURL }}
         {{- with .ruler }}
         - --monitoring-ruler-url={{ .url }}
         {{- end }}

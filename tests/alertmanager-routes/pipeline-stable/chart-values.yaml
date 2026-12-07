@@ -6,5 +6,14 @@ alerting:
   teams:
     - name: foo
       pagerdutyToken: foo-pagerduty-token
+    - name: atlas
+      pagerdutyToken: atlas-pagerduty-token
+    - name: octopus
+      pagerdutyToken: octopus-pagerduty-token
+    - name: phoenix
+      pagerdutyToken: phoenix-pagerduty-token
+    - name: honeybadger
+      pagerdutyToken: honeybadger-pagerduty-token
   pagerdutyTeamAliases:
     bar: foo
+    honeybadger: null
