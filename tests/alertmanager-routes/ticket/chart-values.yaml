@@ -1,6 +1,7 @@
 alerting:
   teams:
   - name: atlas
+  - name: moose
   - name: phoenix
   - name: shield
   - name: rocket
