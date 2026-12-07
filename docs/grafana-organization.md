@@ -30,6 +30,10 @@ Maps identity provider groups to Grafana roles. The operator writes these mappin
 | `rbac.editors` | no | Groups granted Editor role |
 | `rbac.viewers` | no | Groups granted Viewer role |
 
+A group entry of `"*"` matches every user.
+
+A user can match several groups across `admins`, `editors` and `viewers`. Grafana evaluates the `"*"` entries first, then the group entries. It keeps the highest role per organization. For example, a user in a `"*"` viewer entry and in an editor group gets the Editor role. The SSO organization mapping and the JWT organization mapping follow the same rule.
+
 ### `spec.tenants`
 
 Each tenant entry grants the organization access to data for that tenant in Mimir/Loki/Tempo.
@@ -78,6 +82,22 @@ Known limitations:
 
 - During a `displayName` change, both mappings keep `status.displayName`, the name last applied in Grafana, until the rename succeeds.
 - A new organization can join the mapping one reconcile late, because the operator lists `GrafanaOrganization` resources from its cache.
+
+## Shared Org
+
+The `shared-org` `GrafanaOrganization` backs the `Shared Org` Grafana organization.
+
+The grafana-organization-app renders this CR from the shared-configs values: https://github.com/giantswarm/shared-configs/blob/main/default/apps/grafana-organization-shared-org/configmap-values.yaml.template
+
+These config keys set its groups:
+
+| Config key | Feeds | Default |
+|---|---|---|
+| `oidc.giantswarm.write_all_group` and `oidc.giantswarm.write_all_groups` | `rbac.admins` | Giant Swarm admin groups |
+| `oidc.customer.grafana.sharedOrg.editor_groups` | `rbac.editors` | no editors |
+| `oidc.customer.grafana.sharedOrg.viewer_groups` | `rbac.viewers` | `"*"` |
+
+Installations override `editor_groups` and `viewer_groups` in their config.
 
 ## Example
 
