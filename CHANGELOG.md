@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add `monitoring.managementClusterRemoteWriteURL` to send the management cluster's metrics to Mimir inside the cluster.
 
+### Changed
+
+- Update sigs.k8s.io/cluster-api to v1.14.4 (giantswarm/observability-operator#937)
+
 ## [0.90.0] - 2026-12-07
 
 ### Added
