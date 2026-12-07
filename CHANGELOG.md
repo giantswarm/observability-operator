@@ -7,10 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `monitoring.managementClusterRemoteWriteURL` to send the management cluster's metrics to Mimir inside the cluster.
+
+## [0.90.0] - 2026-12-07
+
+### Added
+
+- Write the Grafana organization mapping to the `grafana-mcp-org-mapping` Secret in the `monitoring` namespace, off by default and enabled with `grafana.jwtOrgMappingSecret.enabled: true`.
+- Restart the `grafana-mcp` Deployment in the `monitoring` namespace when the Grafana organization mapping changes.
+
 ### Changed
 
+- Route Team Octopus's alerts: Team Octopus takes over Phoenix, Rocket, Tenet (formerly Tinkerers), Cabbage and Honeybadger. `phoenix`, `rocket`, `tenet`, `tinkerers`, `cabbage` and `honeybadger` default to aliases of `octopus` in `alerting.pagerdutyTeamAliases` and `alerting.ticketTeamAliases`, and their Slack alerts go to `#alert-octopus` (`#alert-octopus-test` on test installations, during business hours) with `team=octopus`'s: notify alerts on stable installations, page and notify alerts elsewhere. An alias now replaces the aliased team's own routes, so no alert goes to two teams. `#alert-phoenix`, `#alert-rocket`, `#alert-honeybadger` and `#alert-tenet` get no more alerts, and `Inhibition*` alerts of these teams are no longer posted to Slack.
+- Route `team=moose` alerts like `team=atlas` while Team Moose takes over Team Atlas: Atlas's Slack route matches both labels, and `moose` defaults to an alias of `atlas` in `alerting.pagerdutyTeamAliases` and in the new `alerting.ticketTeamAliases`, which maps a team label to the team whose GitHub ticket route also opens issues for its alerts.
+- CI: run the Go tests once, in `go-build`, and run the Alertmanager integration tests only when Alertmanager files change.
+- The `Mimir Cardinality` datasource goes to Grafana's default organization (org 1), whatever its name.
+- Update github.com/go-openapi/runtime to v0.33.5 (giantswarm/observability-operator#1153)
+- Write the Grafana organization mapping to the `grafana-mcp-org-mapping` Secret by default, turned off with `grafana.jwtOrgMappingSecret.enabled: false`.
+
+### Fixed
+
+- Keep the Grafana SSO organization roles of all users while a `GrafanaOrganization` waits for its organization in Grafana.
+- Keep the Grafana organization roles of all users while a `GrafanaOrganization` is renamed.
+- Skip the re-provisioning of Grafana organizations and dashboards when a `grafana-mcp` pod restarts.
+- Skip the re-provisioning of Grafana organizations and dashboards when a ready Grafana pod changes.
+
+## [0.89.1] - 2026-11-13
+
+### Fixed
+
+- Provision classic dashboards that still use older JSON, such as string datasource references. Grafana rejected their updates with HTTP 422.
+
+## [0.89.0] - 2026-11-12
+
+### Changed
+
+- The alloy-logs DaemonSet rolls out with `maxUnavailable: 10%`.
 - Document a Loki bug that makes some regex label filters in Explore match more than a `LogExport` exports.
-- Document the Shared Org roles and the role a user gets when matching several groups.
+- Grafana marks operator dashboards as managed and blocks saving them from the UI.
+- **Breaking:** the operator now requires a Grafana version that serves the `dashboard.grafana.app` `v1` and `v2` APIs. Tested on Grafana 13.2.4.
+- **Breaking:** this rollout is one-way. After the operator writes a dashboard through the app-platform API, an older operator version gets HTTP 400 "Cannot save provisioned dashboard" on every managed dashboard. Rolling back the operator breaks dashboard updates. Recovery is a manual API write per dashboard.
+- Update github.com/spf13/pflag to v1.1.0 (giantswarm/observability-operator#1123)
+- Update github.com/prometheus/alertmanager to v0.33.1, the version Mimir 3.2.4 uses.
+
+### Fixed
+
+- Provision dashboards exported as `dashboard.grafana.app/v2alpha1` or `dashboard.grafana.app/v2beta1`.
+- The dashboard ConfigMap webhook names the unsupported `apiVersion` in its error.
 
 ## [0.88.0] - 2026-11-03
 
@@ -1367,7 +1412,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initialize project and create heartbeat for the installation.
 
-[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.88.0...HEAD
+[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.90.0...HEAD
+[0.90.0]: https://github.com/giantswarm/observability-operator/compare/v0.89.1...v0.90.0
+[0.89.1]: https://github.com/giantswarm/observability-operator/compare/v0.89.0...v0.89.1
+[0.89.0]: https://github.com/giantswarm/observability-operator/compare/v0.88.0...v0.89.0
 [0.88.0]: https://github.com/giantswarm/observability-operator/compare/v0.87.0...v0.88.0
 [0.87.0]: https://github.com/giantswarm/observability-operator/compare/v0.86.0...v0.87.0
 [0.86.0]: https://github.com/giantswarm/observability-operator/compare/v0.85.0...v0.86.0

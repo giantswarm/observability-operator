@@ -65,6 +65,12 @@
                 },
                 "slackAPIToken": {
                     "type": "string"
+                },
+                "ticketTeamAliases": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -110,11 +116,33 @@
                 },
                 "ssoOrgMapping": {
                     "type": "object",
-                    "description": "Grafana SSO organization mapping. When enabled, the operator writes the org_mapping of Grafana's generic_oauth SSO provider from the spec.rbac of every GrafanaOrganization. When disabled, SSO settings are left untouched and spec.rbac is ignored.",
+                    "description": "Grafana SSO organization mapping. When enabled, the operator writes the org_mapping of Grafana's generic_oauth SSO provider from the spec.rbac of every GrafanaOrganization. When disabled, SSO settings are left untouched, and spec.rbac is ignored unless the JWT organization mapping Secret is enabled.",
                     "properties": {
                         "enabled": {
                             "type": "boolean",
                             "description": "Enable the Grafana SSO organization mapping"
+                        }
+                    }
+                },
+                "jwtOrgMappingSecret": {
+                    "type": "object",
+                    "description": "Grafana JWT organization mapping Secret. When enabled, the operator writes the organization mapping derived from the spec.rbac of every GrafanaOrganization to the Secret named by name in the namespace namespace, under the orgMapping key, and rolls the Deployment named by deploymentName in that namespace when the mapping changes.",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean",
+                            "description": "Enable the Grafana JWT organization mapping Secret"
+                        },
+                        "namespace": {
+                            "type": "string",
+                            "description": "Kubernetes namespace of the Grafana JWT organization mapping Secret"
+                        },
+                        "name": {
+                            "type": "string",
+                            "description": "Name of the Grafana JWT organization mapping Secret"
+                        },
+                        "deploymentName": {
+                            "type": "string",
+                            "description": "Name of the Deployment rolled when the Grafana JWT organization mapping changes, in the namespace of the Secret"
                         }
                     }
                 },
@@ -279,6 +307,10 @@
                 "mimirRemoteWriteTimeout": {
                     "type": "string",
                     "description": "Timeout for Alloy Mimir remote write operations"
+                },
+                "managementClusterRemoteWriteURL": {
+                    "type": "string",
+                    "description": "In-cluster Mimir remote write URL for the Alloy agent of the management cluster itself, e.g. http://mimir-gateway.mimir.svc/api/v1/push. Empty (default) sends the management cluster's metrics through the public gateway."
                 },
                 "ruler": {
                     "type": "object",
