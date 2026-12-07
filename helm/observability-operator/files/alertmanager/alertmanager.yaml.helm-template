@@ -100,7 +100,6 @@ route:
   {{- end }}
   {{- end }}
 
-  {{- /* An aliased team's alerts page its alias target only, never both teams. */}}
   {{- if and .pagerdutyToken (not (hasKey $.Values.alerting.pagerdutyTeamAliases $team)) }}
 
   {{- if eq $.Values.managementCluster.pipeline "stable" }}
@@ -159,7 +158,6 @@ route:
     continue: true
   {{- end }}
 
-  {{- /* An aliased team's tickets go to its alias target only, never both teams. */}}
   {{- if not (hasKey $.Values.alerting.ticketTeamAliases $team) }}
 
   # Github route
@@ -215,7 +213,7 @@ route:
     - alertname!~"Inhibition.*"
     continue: false
 
-  # Team Octopus Slack: silenced sloth pages (Team Octopus took over Phoenix).
+  # Team Octopus Slack: silenced sloth pages
   - receiver: team_octopus_slack
     matchers:
     - team=~"octopus|phoenix"
@@ -230,10 +228,8 @@ route:
     - team="shield"
     continue: false
 
-  # Team Octopus Slack (Team Octopus took over Phoenix, Rocket, Tenet, Tinkerers, Cabbage
-  # and Honeybadger: all their labels until the rename is done).
-  # The old labels are hardcoded here, not read from alerting.pagerdutyTeamAliases or
-  # alerting.ticketTeamAliases: removing those aliases leaves this route as it is.
+  # Team Octopus Slack, with the labels of the teams it took over until the rename is done.
+  # They are hardcoded, not read from the aliases: removing an alias leaves this route as it is.
   - receiver: team_octopus_slack
     matchers:
     {{- if eq .Values.managementCluster.pipeline "stable" }}
@@ -244,7 +240,6 @@ route:
     - team=~"octopus|phoenix|rocket|tenet|tinkerers|cabbage|honeybadger"
     - alertname!~"Inhibition.*"
     {{- if has .Values.managementCluster.pipeline (list "testing" "stable-testing") }}
-    # Test installations: no Slack notifications outside business hours.
     active_time_intervals:
     - business-hours
     {{- end }}
