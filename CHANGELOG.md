@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.90.0] - 2026-12-07
+
 ### Added
 
 - Write the Grafana organization mapping to the `grafana-mcp-org-mapping` Secret in the `monitoring` namespace, off by default and enabled with `grafana.jwtOrgMappingSecret.enabled: true`.
@@ -1403,7 +1405,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initialize project and create heartbeat for the installation.
 
-[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.89.1...HEAD
+[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.90.0...HEAD
+[0.90.0]: https://github.com/giantswarm/observability-operator/compare/v0.89.1...v0.90.0
 [0.89.1]: https://github.com/giantswarm/observability-operator/compare/v0.89.0...v0.89.1
 [0.89.0]: https://github.com/giantswarm/observability-operator/compare/v0.88.0...v0.89.0
 [0.88.0]: https://github.com/giantswarm/observability-operator/compare/v0.87.0...v0.88.0
