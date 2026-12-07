@@ -33,6 +33,9 @@ type GrafanaConfig struct {
 	JWTOrgMappingSecretNamespace string
 	// JWTOrgMappingSecretName is the name of the JWT org mapping Secret.
 	JWTOrgMappingSecretName string
+	// JWTOrgMappingDeploymentName is the name of the Deployment rolled when the JWT org mapping
+	// changes. It runs in the namespace of the JWT org mapping Secret.
+	JWTOrgMappingDeploymentName string
 }
 
 // DatasourcesConfig holds the service URLs for the Grafana datasources provisioned by the operator.
@@ -61,6 +64,9 @@ func (c GrafanaConfig) Validate() error {
 		}
 		if c.JWTOrgMappingSecretName == "" {
 			return fmt.Errorf("JWT org mapping secret name must be set")
+		}
+		if c.JWTOrgMappingDeploymentName == "" {
+			return fmt.Errorf("JWT org mapping deployment name must be set")
 		}
 	}
 	return nil

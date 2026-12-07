@@ -12,6 +12,7 @@ func TestGrafanaConfigValidate(t *testing.T) {
 		JWTOrgMappingSecretEnabled:   true,
 		JWTOrgMappingSecretNamespace: "monitoring",
 		JWTOrgMappingSecretName:      "grafana-mcp-org-mapping",
+		JWTOrgMappingDeploymentName:  "grafana-mcp",
 	}
 
 	tests := []struct {
@@ -41,11 +42,17 @@ func TestGrafanaConfigValidate(t *testing.T) {
 			wantErr: "JWT org mapping secret name must be set",
 		},
 		{
-			name: "JWT org mapping secret disabled without namespace and name",
+			name:    "no JWT org mapping deployment name",
+			mutate:  func(c *GrafanaConfig) { c.JWTOrgMappingDeploymentName = "" },
+			wantErr: "JWT org mapping deployment name must be set",
+		},
+		{
+			name: "JWT org mapping secret disabled without namespace, name and deployment name",
 			mutate: func(c *GrafanaConfig) {
 				c.JWTOrgMappingSecretEnabled = false
 				c.JWTOrgMappingSecretNamespace = ""
 				c.JWTOrgMappingSecretName = ""
+				c.JWTOrgMappingDeploymentName = ""
 			},
 		},
 	}
