@@ -2,7 +2,10 @@ package controller
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -13,6 +16,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"github.com/stretchr/testify/mock"
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -29,10 +33,11 @@ import (
 	"github.com/giantswarm/observability-operator/pkg/grafana/client/mocks"
 )
 
-// The JWT org mapping Secret the reconcilers under test are configured with.
+// The JWT org mapping Secret and Deployment the reconcilers under test are configured with.
 const (
 	jwtOrgMappingSecretNamespace = "monitoring"
 	jwtOrgMappingSecretName      = "grafana-mcp-org-mapping" // nolint:gosec // G101: Secret resource name, not a credential
+	jwtOrgMappingDeploymentName  = "grafana-mcp"
 )
 
 var _ = Describe("Grafana Organization Controller", func() {
@@ -131,6 +136,7 @@ var _ = Describe("Grafana Organization Controller", func() {
 							SSOOrgMappingEnabled:         ssoOrgMappingEnabled,
 							JWTOrgMappingSecretNamespace: jwtOrgMappingSecretNamespace,
 							JWTOrgMappingSecretName:      jwtOrgMappingSecretName,
+							JWTOrgMappingDeploymentName:  jwtOrgMappingDeploymentName,
 						},
 					},
 					organizationMapper: mapper.NewOrganizationMapper(),
@@ -279,6 +285,51 @@ var _ = Describe("Grafana Organization Controller", func() {
 			deleteAndReconcile()
 		})
 
+		It("should map the last applied name of an organization with a pending rename", func() {
+			orgName = "rename-sso-parent-org"
+			orgDisplayName = "Rename SSO Parent Organization"
+			reconciler = newReconcilerWithSSO(true)
+
+			By("Creating a GrafanaOrganization whose rename has not reached Grafana yet")
+			renamingOrg := &v1alpha2.GrafanaOrganization{
+				ObjectMeta: metav1.ObjectMeta{Name: "sso-renaming-org"},
+				Spec: v1alpha2.GrafanaOrganizationSpec{
+					DisplayName: "SSO Renamed Organization",
+					Tenants:     []v1alpha2.TenantConfig{{Name: "renamingtenant"}},
+					RBAC:        &v1alpha2.RBAC{Admins: []string{"renaming-admins"}},
+				},
+			}
+			Expect(k8sClient.Create(ctx, renamingOrg)).To(Succeed())
+			DeferCleanup(func() { _ = k8sClient.Delete(ctx, renamingOrg) })
+			renamingOrg.Status.OrgID = grafanaOrgID + 1
+			renamingOrg.Status.DisplayName = "SSO Original Organization"
+			Expect(k8sClient.Status().Update(ctx, renamingOrg)).To(Succeed())
+
+			var ssoOrgMapping string
+			mockSsoSettings := &mocks.MockSsoSettingsClient{}
+			mockGrafanaClient.On("SsoSettings").Return(mockSsoSettings)
+			mockSsoSettings.On("GetProviderSettings", ssoProvider).Return(&sso_settings.GetProviderSettingsOK{
+				Payload: &models.GetProviderSettingsOKBody{
+					ID:       "1",
+					Provider: ssoProvider,
+					Settings: map[string]any{},
+				},
+			}, nil)
+			mockSsoSettings.On("UpdateProviderSettings", ssoProvider, mock.Anything).
+				Run(func(args mock.Arguments) {
+					body := args.Get(1).(*models.UpdateProviderSettingsParamsBody)
+					ssoOrgMapping, _ = body.Settings["org_mapping"].(string)
+				}).
+				Return(&sso_settings.UpdateProviderSettingsNoContent{}, nil)
+
+			createAndReconcile()
+
+			Expect(ssoOrgMapping).To(ContainSubstring("renaming-admins:" + renamingOrg.Status.DisplayName + ":Admin"))
+			Expect(ssoOrgMapping).NotTo(ContainSubstring(renamingOrg.Spec.DisplayName))
+
+			deleteAndReconcile()
+		})
+
 		It("should write the SSO org mapping when SSO org mapping is enabled", func() {
 			orgName = "sso-enabled-org"
 			orgDisplayName = "SSO Enabled Organization"
@@ -348,6 +399,142 @@ var _ = Describe("Grafana Organization Controller", func() {
 			By("Checking that the SSO settings were never touched")
 			mockGrafanaClient.AssertNotCalled(GinkgoT(), "SsoSettings")
 		})
+
+		It("should write the same entries to the SSO and JWT org mappings, without organizations missing from Grafana", func() {
+			orgName = "parity-org"
+			orgDisplayName = "Parity Organization"
+			reconciler = newReconcilerWithSSO(true)
+			reconciler.cfg.Grafana.JWTOrgMappingSecretEnabled = true
+
+			namespace := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: jwtOrgMappingSecretNamespace}}
+			if err := k8sClient.Create(ctx, namespace); err != nil {
+				Expect(apierrors.IsAlreadyExists(err)).To(BeTrue())
+			}
+			secretKey := types.NamespacedName{Name: jwtOrgMappingSecretName, Namespace: jwtOrgMappingSecretNamespace}
+			DeferCleanup(func() {
+				_ = k8sClient.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: secretKey.Name, Namespace: secretKey.Namespace}})
+			})
+
+			By("Creating a GrafanaOrganization whose organization does not exist in Grafana yet")
+			pendingOrg := &v1alpha2.GrafanaOrganization{
+				ObjectMeta: metav1.ObjectMeta{Name: "parity-pending-org"},
+				Spec: v1alpha2.GrafanaOrganizationSpec{
+					DisplayName: "Parity Pending Organization",
+					Tenants:     []v1alpha2.TenantConfig{{Name: "pendingtenant"}},
+					RBAC:        &v1alpha2.RBAC{Admins: []string{"pending-admins"}},
+				},
+			}
+			Expect(k8sClient.Create(ctx, pendingOrg)).To(Succeed())
+			DeferCleanup(func() { _ = k8sClient.Delete(ctx, pendingOrg) })
+
+			var ssoOrgMapping string
+			mockSsoSettings := &mocks.MockSsoSettingsClient{}
+			mockGrafanaClient.On("SsoSettings").Return(mockSsoSettings)
+			mockSsoSettings.On("GetProviderSettings", ssoProvider).Return(&sso_settings.GetProviderSettingsOK{
+				Payload: &models.GetProviderSettingsOKBody{
+					ID:       "1",
+					Provider: ssoProvider,
+					Settings: map[string]any{},
+				},
+			}, nil)
+			mockSsoSettings.On("UpdateProviderSettings", ssoProvider, mock.Anything).
+				Run(func(args mock.Arguments) {
+					body := args.Get(1).(*models.UpdateProviderSettingsParamsBody)
+					ssoOrgMapping, _ = body.Settings["org_mapping"].(string)
+				}).
+				Return(&sso_settings.UpdateProviderSettingsNoContent{}, nil)
+
+			createAndReconcile()
+
+			secret := &corev1.Secret{}
+			Expect(k8sClient.Get(ctx, secretKey, secret)).To(Succeed())
+			jwtOrgMapping := string(secret.Data[grafana.JWTOrgMappingSecretKey])
+
+			By("Checking that both mappings have the same entries")
+			orgMappingEntry := regexp.MustCompile(`"[^"]*"`)
+			ssoEntries := orgMappingEntry.FindAllString(ssoOrgMapping, -1)
+			jwtEntries := orgMappingEntry.FindAllString(jwtOrgMapping, -1)
+			Expect(ssoEntries).To(ContainElement(`"` + ssoAdminsGroup + ":" + orgDisplayName + `:Admin"`))
+			Expect(jwtEntries).To(ConsistOf(ssoEntries))
+
+			By("Checking that neither mapping lists the organization missing from Grafana")
+			Expect(ssoOrgMapping).NotTo(ContainSubstring(pendingOrg.Spec.DisplayName))
+			Expect(jwtOrgMapping).NotTo(ContainSubstring(pendingOrg.Spec.DisplayName))
+
+			deleteAndReconcile()
+		})
+
+		It("should roll the grafana-mcp Deployment only when the JWT org mapping changes", func() {
+			orgName = "jwt-restart-org"
+			orgDisplayName = "JWT Restart Organization"
+			reconciler = newReconcilerWithSSO(false)
+			reconciler.cfg.Grafana.JWTOrgMappingSecretEnabled = true
+
+			namespace := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: jwtOrgMappingSecretNamespace}}
+			if err := k8sClient.Create(ctx, namespace); err != nil {
+				Expect(apierrors.IsAlreadyExists(err)).To(BeTrue())
+			}
+			secretKey := types.NamespacedName{Name: jwtOrgMappingSecretName, Namespace: jwtOrgMappingSecretNamespace}
+			DeferCleanup(func() {
+				_ = k8sClient.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: secretKey.Name, Namespace: secretKey.Namespace}})
+			})
+
+			By("Creating the grafana-mcp Deployment")
+			podLabels := map[string]string{"app.kubernetes.io/name": jwtOrgMappingDeploymentName}
+			deployment := &appsv1.Deployment{
+				ObjectMeta: metav1.ObjectMeta{Name: jwtOrgMappingDeploymentName, Namespace: jwtOrgMappingSecretNamespace},
+				Spec: appsv1.DeploymentSpec{
+					Selector: &metav1.LabelSelector{MatchLabels: podLabels},
+					Template: corev1.PodTemplateSpec{
+						ObjectMeta: metav1.ObjectMeta{Labels: podLabels},
+						Spec: corev1.PodSpec{
+							Containers: []corev1.Container{{Name: "grafana", Image: "grafana/grafana"}},
+						},
+					},
+				},
+			}
+			Expect(k8sClient.Create(ctx, deployment)).To(Succeed())
+			DeferCleanup(func() { _ = k8sClient.Delete(ctx, deployment) })
+			deploymentKey := client.ObjectKeyFromObject(deployment)
+
+			checksumOfSecret := func() string {
+				secret := &corev1.Secret{}
+				Expect(k8sClient.Get(ctx, secretKey, secret)).To(Succeed())
+				sum := sha256.Sum256(secret.Data[grafana.JWTOrgMappingSecretKey])
+				return hex.EncodeToString(sum[:])
+			}
+
+			createAndReconcile()
+
+			By("Checking that the checksum of the mapping is set on the pod template")
+			Expect(k8sClient.Get(ctx, deploymentKey, deployment)).To(Succeed())
+			firstChecksum := deployment.Spec.Template.Annotations[grafana.JWTOrgMappingChecksumAnnotation]
+			Expect(firstChecksum).To(Equal(checksumOfSecret()))
+			generation := deployment.Generation
+			resourceVersion := deployment.ResourceVersion
+
+			By("Reconciling an unchanged mapping")
+			_, err := reconciler.Reconcile(ctx, request)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(k8sClient.Get(ctx, deploymentKey, deployment)).To(Succeed())
+			Expect(deployment.Generation).To(Equal(generation))
+			Expect(deployment.ResourceVersion).To(Equal(resourceVersion))
+
+			By("Reconciling a changed mapping")
+			updated := &v1alpha2.GrafanaOrganization{}
+			Expect(k8sClient.Get(ctx, request.NamespacedName, updated)).To(Succeed())
+			updated.Spec.RBAC.Viewers = []string{"jwt-restart-viewers"}
+			Expect(k8sClient.Update(ctx, updated)).To(Succeed())
+			_, err = reconciler.Reconcile(ctx, request)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(k8sClient.Get(ctx, deploymentKey, deployment)).To(Succeed())
+			Expect(deployment.Spec.Template.Annotations[grafana.JWTOrgMappingChecksumAnnotation]).NotTo(Equal(firstChecksum))
+			Expect(deployment.Spec.Template.Annotations[grafana.JWTOrgMappingChecksumAnnotation]).To(Equal(checksumOfSecret()))
+			Expect(deployment.Generation).To(Equal(generation + 1))
+
+			grafanaOrg = updated
+			deleteAndReconcile()
+		})
 	})
 
 	Context("When deleting a GrafanaOrganization after Grafana is gone", func() {
@@ -374,6 +561,7 @@ var _ = Describe("Grafana Organization Controller", func() {
 				AdminSecretName:              adminSecretName,
 				JWTOrgMappingSecretNamespace: jwtOrgMappingSecretNamespace,
 				JWTOrgMappingSecretName:      jwtOrgMappingSecretName,
+				JWTOrgMappingDeploymentName:  jwtOrgMappingDeploymentName,
 			}
 			reconciler = &GrafanaOrganizationReconciler{
 				Client:          k8sClient,
