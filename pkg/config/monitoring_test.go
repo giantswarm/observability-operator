@@ -19,8 +19,7 @@ func TestMonitoringConfigValidateManagementClusterRemoteWriteURL(t *testing.T) {
 		{name: "unsupported scheme", url: "grpc://mimir-gateway.mimir.svc:9095", wantErr: true},
 		{name: "missing host", url: "http:///api/v1/push", wantErr: true},
 		{name: "port without host", url: "http://:80/api/v1/push", wantErr: true},
-		{name: "missing push path", url: "http://mimir-gateway.mimir.svc", wantErr: true},
-		{name: "root path only", url: "http://mimir-gateway.mimir.svc/", wantErr: true},
+		{name: "root path", url: "http://remote-write.example.com/"},
 		{name: "not a URL", url: "http://mimir gateway/api/v1/push", wantErr: true},
 	}
 

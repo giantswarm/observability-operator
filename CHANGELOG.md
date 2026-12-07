@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add `monitoring.managementClusterRemoteWriteURL` to make the management cluster's own `alloy-metrics` write to Mimir in-cluster (`http://mimir-gateway.mimir.svc/api/v1/push`) instead of through the public gateway, so its metrics no longer leave the cluster to come back in. On AWS that traffic goes through the NAT gateways. Off by default. Workload clusters are unchanged.
+- Add `monitoring.managementClusterRemoteWriteURL` to send the management cluster's metrics to Mimir inside the cluster.
 - Write the Grafana organization mapping to the `grafana-mcp-org-mapping` Secret in the `monitoring` namespace, off by default and enabled with `grafana.jwtOrgMappingSecret.enabled: true`.
 
 ### Changed

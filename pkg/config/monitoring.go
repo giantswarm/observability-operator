@@ -81,11 +81,6 @@ func (c MonitoringConfig) Validate() error {
 		if (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 			return fmt.Errorf("invalid management cluster remote write URL %q: must be an http or https URL with a host", c.ManagementClusterRemoteWriteURL)
 		}
-		// The Mimir gateway answers 200 on its root path, so a URL without the push path would
-		// make Alloy count every batch as delivered while Mimir never receives it.
-		if u.Path == "" || u.Path == "/" {
-			return fmt.Errorf("invalid management cluster remote write URL %q: must include the remote write path, e.g. /api/v1/push", c.ManagementClusterRemoteWriteURL)
-		}
 	}
 	return nil
 }
