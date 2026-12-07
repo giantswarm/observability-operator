@@ -166,6 +166,13 @@ monitoring:
   # -- Timeout for Alloy Mimir remote write operations
   mimirRemoteWriteTimeout: "60s"
 
+  # -- In-cluster Mimir remote write URL for the Alloy agent of the management cluster itself,
+  # e.g. "http://mimir-gateway.mimir.svc/api/v1/push". Mimir runs on the management cluster, so
+  # this agent does not need the public gateway. It keeps sending its basic auth credentials,
+  # which the in-cluster gateway ignores.
+  # Empty (default) sends the management cluster's metrics through the public gateway.
+  managementClusterRemoteWriteURL: ""
+
   ruler:
     # -- URL to the Mimir ruler API for deleting rules when a cluster is deleted.
     url: "http://mimir-gateway.mimir.svc"
