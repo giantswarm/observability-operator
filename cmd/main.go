@@ -21,7 +21,6 @@ import (
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
-	"sigs.k8s.io/cluster-api/util/record"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -572,10 +571,6 @@ func setupApplication() error {
 	if err != nil {
 		return fmt.Errorf("unable to start manager: %w", err)
 	}
-
-	// Initialize event recorder.
-	// nolint:staticcheck // SA1019: cluster-api record.InitFromRecorder takes the old client-go recorder, which GetEventRecorder does not return
-	record.InitFromRecorder(mgr.GetEventRecorderFor("observability-operator"))
 
 	// Create Grafana client generator for dependency injection
 	grafanaClientGen := grafanaclient.NewDefaultGrafanaClientGenerator(cfg.Grafana)
