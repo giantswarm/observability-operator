@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Alertmanager inhibition `inhibit_observability_storage_repeatedly_low` / `cancel_if_observability_storage_repeatedly_low` for the same cluster, namespace and PVC. It has no effect until the alerts in giantswarm/prometheus-rules carry these labels (giantswarm/giantswarm#39626).
 
+### Changed
+
+- Read the observability-bundle `OCIRepository` through `source.toolkit.fluxcd.io/v1` instead of `v1beta2`, which Flux 2.8 removes.
+
 ## [0.91.0] - 2026-12-07
 
 ### Added
