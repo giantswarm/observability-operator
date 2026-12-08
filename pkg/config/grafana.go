@@ -22,8 +22,20 @@ type GrafanaConfig struct {
 	GatewayTLSSecretName string
 	// SSOOrgMappingEnabled controls whether the operator writes the org_mapping of Grafana's
 	// generic_oauth SSO provider from the GrafanaOrganization RBAC settings. When disabled,
-	// the SSO provider settings are neither read nor written and spec.rbac is ignored.
+	// the SSO provider settings are neither read nor written, and spec.rbac is ignored unless
+	// JWTOrgMappingSecretEnabled is set.
 	SSOOrgMappingEnabled bool
+	// JWTOrgMappingSecretEnabled controls whether the operator writes the org mapping derived
+	// from the GrafanaOrganization RBAC settings to the JWT org mapping Secret, consumed
+	// by Grafana's JWT authentication.
+	JWTOrgMappingSecretEnabled bool
+	// JWTOrgMappingSecretNamespace is the namespace of the JWT org mapping Secret.
+	JWTOrgMappingSecretNamespace string
+	// JWTOrgMappingSecretName is the name of the JWT org mapping Secret.
+	JWTOrgMappingSecretName string
+	// JWTOrgMappingDeploymentName is the name of the Deployment rolled when the JWT org mapping
+	// changes. It runs in the namespace of the JWT org mapping Secret.
+	JWTOrgMappingDeploymentName string
 }
 
 // DatasourcesConfig holds the service URLs for the Grafana datasources provisioned by the operator.
@@ -45,6 +57,17 @@ type DatasourcesConfig struct {
 func (c GrafanaConfig) Validate() error {
 	if c.URL == nil {
 		return fmt.Errorf("grafana URL is required")
+	}
+	if c.JWTOrgMappingSecretEnabled {
+		if c.JWTOrgMappingSecretNamespace == "" {
+			return fmt.Errorf("JWT org mapping secret namespace must be set")
+		}
+		if c.JWTOrgMappingSecretName == "" {
+			return fmt.Errorf("JWT org mapping secret name must be set")
+		}
+		if c.JWTOrgMappingDeploymentName == "" {
+			return fmt.Errorf("JWT org mapping deployment name must be set")
+		}
 	}
 	return nil
 }

@@ -20,6 +20,12 @@ func (s *Service) GenerateAlloyMonitoringSecretData(cluster *clusterv1.Cluster, 
 	}
 
 	remoteWriteUrl := fmt.Sprintf(common.MimirRemoteWriteEndpointURLFormat, s.Config.Cluster.BaseDomain)
+	if mcURL := s.Config.Monitoring.ManagementClusterRemoteWriteURL; mcURL != "" && !s.Config.Cluster.IsWorkloadCluster(cluster) {
+		// The management cluster runs Mimir itself. Going through the public gateway makes its
+		// metrics leave the cluster and come back in, which on AWS means paying NAT gateway
+		// data processing for every byte.
+		remoteWriteUrl = mcURL
+	}
 	mimirRulerUrl := fmt.Sprintf(common.MimirBaseURLFormat, s.Config.Cluster.BaseDomain)
 	mimirQueryUrl := fmt.Sprintf(common.MimirQueryEndpointURLFormat, s.Config.Cluster.BaseDomain)
 
