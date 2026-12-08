@@ -2,10 +2,12 @@ package main
 
 import (
 	"crypto/tls"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	// Import all Kubernetes client auth plugins (e.g. Azure, GCP, OIDC, etc.)
@@ -150,6 +152,7 @@ const (
 
 	// Alloy pipeline knob flag names
 	flagMonitoringMimirRemoteWriteTimeout = "monitoring-mimir-remote-write-timeout"
+	flagMonitoringMetricsDrop             = "monitoring-metrics-drop"
 	flagMonitoringMCRemoteWriteURL        = "monitoring-management-cluster-remote-write-url"
 	flagLoggingLokiMaxBackoffPeriod       = "logging-loki-max-backoff-period"
 	flagLoggingLokiRemoteTimeout          = "logging-loki-remote-timeout"
@@ -389,6 +392,9 @@ func parseFlags() (err error) {
 	// Alloy pipeline knob flags
 	pflag.StringVar(&cfg.Monitoring.MimirRemoteWriteTimeout, flagMonitoringMimirRemoteWriteTimeout, "60s",
 		"Timeout for Alloy Mimir remote write operations.")
+	var metricsDrop string
+	pflag.StringVar(&metricsDrop, flagMonitoringMetricsDrop, "",
+		"JSON object of named rules for series Alloy drops before remote write: {\"<name>\": {\"regex\": \"\", \"labels\": {\"<label>\": \"<regex>\"}, \"tenants\": [], \"enabled\": true}}. Empty drops nothing.")
 	pflag.StringVar(&cfg.Monitoring.ManagementClusterRemoteWriteURL, flagMonitoringMCRemoteWriteURL, "",
 		"In-cluster Mimir remote write URL for the management cluster's own Alloy agent, e.g. http://mimir-gateway.mimir.svc/api/v1/push. The agent keeps sending its basic auth credentials. Empty (default) uses the public gateway.")
 	pflag.StringVar(&cfg.Logging.LokiMaxBackoffPeriod, flagLoggingLokiMaxBackoffPeriod, "10m",
@@ -443,6 +449,14 @@ func parseFlags() (err error) {
 	cfg.Grafana.URL, err = url.Parse(grafanaURL)
 	if err != nil {
 		return fmt.Errorf("failed to parse grafana URL: %w", err)
+	}
+
+	if metricsDrop != "" {
+		decoder := json.NewDecoder(strings.NewReader(metricsDrop))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&cfg.Monitoring.MetricsDrop); err != nil {
+			return fmt.Errorf("failed to parse --%s: %w", flagMonitoringMetricsDrop, err)
+		}
 	}
 
 	// Soft dependency: the cluster controller declares AgentCredential CRs and

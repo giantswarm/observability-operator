@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add `monitoring.metricsDrop` to drop metrics before Alloy sends them to Mimir.
 - Alertmanager inhibition `inhibit_observability_storage_repeatedly_low` / `cancel_if_observability_storage_repeatedly_low` for the same cluster, namespace and PVC. It has no effect until the alerts in giantswarm/prometheus-rules carry these labels (giantswarm/giantswarm#39626).
 
 ### Changed
