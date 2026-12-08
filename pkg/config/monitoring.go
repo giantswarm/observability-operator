@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -163,6 +164,15 @@ type MonitoringConfig struct {
 	// MetricsDrop holds named rules for series Alloy drops before remote write. Rules are keyed
 	// by name so each configuration layer can add, replace or disable one of them.
 	MetricsDrop map[string]*MetricsDropRule
+
+	// ManagementClusterRemoteWriteURL is the Mimir remote write endpoint for the Alloy agent of
+	// the management cluster itself. Mimir runs on the management cluster, so this agent can
+	// reach the Mimir gateway Service directly instead of leaving the cluster to come back in
+	// through the public gateway. The agent keeps sending its basic auth credentials, which the
+	// in-cluster gateway ignores, so any endpoint that accepts them works here.
+	// Empty (default) sends the management cluster's metrics to the public gateway, like the
+	// workload clusters.
+	ManagementClusterRemoteWriteURL string
 }
 
 // Validate validates the monitoring configuration
@@ -170,6 +180,15 @@ func (c MonitoringConfig) Validate() error {
 	for _, name := range c.EnabledMetricsDropRuleNames() {
 		if err := c.MetricsDrop[name].validate(); err != nil {
 			return fmt.Errorf("metrics drop rule %q: %w", name, err)
+		}
+	}
+	if c.ManagementClusterRemoteWriteURL != "" {
+		u, err := url.Parse(c.ManagementClusterRemoteWriteURL)
+		if err != nil {
+			return fmt.Errorf("invalid management cluster remote write URL %q: %w", c.ManagementClusterRemoteWriteURL, err)
+		}
+		if (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+			return fmt.Errorf("invalid management cluster remote write URL %q: must be an http or https URL with a host", c.ManagementClusterRemoteWriteURL)
 		}
 	}
 	return nil

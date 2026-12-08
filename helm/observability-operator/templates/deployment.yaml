@@ -40,6 +40,7 @@ spec:
         - --grafana-jwt-org-mapping-secret-enabled={{ $.Values.grafana.jwtOrgMappingSecret.enabled }}
         - --grafana-jwt-org-mapping-secret-namespace={{ $.Values.grafana.jwtOrgMappingSecret.namespace }}
         - --grafana-jwt-org-mapping-secret-name={{ $.Values.grafana.jwtOrgMappingSecret.name }}
+        - --grafana-jwt-org-mapping-deployment-name={{ $.Values.grafana.jwtOrgMappingSecret.deploymentName }}
         - --grafana-datasource-loki-url={{ $.Values.grafana.datasources.lokiURL }}
         - --grafana-datasource-mimir-url={{ $.Values.grafana.datasources.mimirURL }}
         - --grafana-datasource-mimir-alertmanager-url={{ $.Values.grafana.datasources.mimirAlertmanagerURL }}
@@ -128,6 +129,7 @@ spec:
         {{- end }}
         - {{ printf "--monitoring-metrics-drop=%s" (toJson .) | quote }}
         {{- end }}
+        - --monitoring-management-cluster-remote-write-url={{ .managementClusterRemoteWriteURL }}
         {{- with .ruler }}
         - --monitoring-ruler-url={{ .url }}
         {{- end }}

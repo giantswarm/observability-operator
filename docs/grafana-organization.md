@@ -60,13 +60,23 @@ It is controlled by the `grafana.ssoOrgMapping.enabled` Helm value, which defaul
 
 The operator writes the organization mapping from the `spec.rbac` of all `GrafanaOrganization` resources to the `orgMapping` key of a Secret, by default the `grafana-mcp-org-mapping` Secret in the `monitoring` namespace. The `grafana-mcp` Grafana instance reads it as `GF_AUTH_JWT_ORG_MAPPING`. The mapping has the same entries as the SSO organization mapping.
 
-It is controlled by the `grafana.jwtOrgMappingSecret.enabled` Helm value, which defaults to `false`, and the `--grafana-jwt-org-mapping-secret-enabled` flag. Turn it on when the installation runs `grafana-mcp`.
+It is controlled by the `grafana.jwtOrgMappingSecret.enabled` Helm value, which defaults to `true`, and the `--grafana-jwt-org-mapping-secret-enabled` flag. Turn it off when the installation runs no `grafana-mcp`.
 
 The `grafana.jwtOrgMappingSecret.namespace` and `grafana.jwtOrgMappingSecret.name` Helm values, and the `--grafana-jwt-org-mapping-secret-namespace` and `--grafana-jwt-org-mapping-secret-name` flags, set the Secret namespace and name. They default to `monitoring` and `grafana-mcp-org-mapping`.
 
+Grafana reads `GF_AUTH_JWT_ORG_MAPPING` only at start-up. After it writes the Secret, the operator sets the `observability.giantswarm.io/org-mapping-checksum` annotation on the pod template of a Deployment in the Secret namespace, by default the `grafana-mcp` Deployment, to the sha256 of the mapping:
+
+- a changed mapping rolls the Deployment pods
+- an unchanged mapping leaves the Deployment as it is
+- the operator skips the annotation when the Deployment does not exist
+
+The `grafana.jwtOrgMappingSecret.deploymentName` Helm value and the `--grafana-jwt-org-mapping-deployment-name` flag set the Deployment name. They default to `grafana-mcp`.
+
+The operator sends a merge patch without reading the Deployment first. The chart grants it only `patch` on that Deployment, with a Role and a RoleBinding in the Secret namespace.
+
 Known limitations:
 
-- The mapping uses `spec.displayName`. After a `displayName` change, the reconcile of another `GrafanaOrganization` can write the new name before Grafana has the renamed organization, or while Grafana rejects the rename. With strict role mapping, Grafana then drops the whole mapping and every user loses their organization roles until the rename succeeds.
+- During a `displayName` change, both mappings keep `status.displayName`, the name last applied in Grafana, until the rename succeeds.
 - A new organization can join the mapping one reconcile late, because the operator lists `GrafanaOrganization` resources from its cache.
 
 ## Example
