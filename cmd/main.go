@@ -134,18 +134,23 @@ const (
 	flagMimirQueryTimeout       = "mimir-query-timeout"
 
 	// Grafana client flag names
-	flagGrafanaClientRetries             = "grafana-client-retries"
-	flagGrafanaAdminSecretNamespace      = "grafana-admin-secret-namespace" // nolint:gosec // G101: CLI flag name, not a credential
-	flagGrafanaAdminSecretName           = "grafana-admin-secret-name"      // nolint:gosec // G101: CLI flag name, not a credential
-	flagGrafanaGatewayTLSSecretNamespace = "grafana-gateway-tls-secret-namespace"
-	flagGrafanaGatewayTLSSecretName      = "grafana-gateway-tls-secret-name"
-	flagGrafanaSSOOrgMappingEnabled      = "grafana-sso-org-mapping-enabled"
+	flagGrafanaClientRetries                = "grafana-client-retries"
+	flagGrafanaAdminSecretNamespace         = "grafana-admin-secret-namespace" // nolint:gosec // G101: CLI flag name, not a credential
+	flagGrafanaAdminSecretName              = "grafana-admin-secret-name"      // nolint:gosec // G101: CLI flag name, not a credential
+	flagGrafanaGatewayTLSSecretNamespace    = "grafana-gateway-tls-secret-namespace"
+	flagGrafanaGatewayTLSSecretName         = "grafana-gateway-tls-secret-name"
+	flagGrafanaSSOOrgMappingEnabled         = "grafana-sso-org-mapping-enabled"
+	flagGrafanaJWTOrgMappingSecretEnabled   = "grafana-jwt-org-mapping-secret-enabled"   // nolint:gosec // G101: CLI flag name, not a credential
+	flagGrafanaJWTOrgMappingSecretNamespace = "grafana-jwt-org-mapping-secret-namespace" // nolint:gosec // G101: CLI flag name, not a credential
+	flagGrafanaJWTOrgMappingSecretName      = "grafana-jwt-org-mapping-secret-name"      // nolint:gosec // G101: CLI flag name, not a credential
+	flagGrafanaJWTOrgMappingDeploymentName  = "grafana-jwt-org-mapping-deployment-name"
 
 	// Default tenant flag name
 	flagDefaultTenant = "default-tenant"
 
 	// Alloy pipeline knob flag names
 	flagMonitoringMimirRemoteWriteTimeout = "monitoring-mimir-remote-write-timeout"
+	flagMonitoringMCRemoteWriteURL        = "monitoring-management-cluster-remote-write-url"
 	flagLoggingLokiMaxBackoffPeriod       = "logging-loki-max-backoff-period"
 	flagLoggingLokiRemoteTimeout          = "logging-loki-remote-timeout"
 	flagOTLPBatchSendBatchSize            = "otlp-batch-send-batch-size"
@@ -367,7 +372,15 @@ func parseFlags() (err error) {
 	pflag.StringVar(&cfg.Grafana.GatewayTLSSecretName, flagGrafanaGatewayTLSSecretName, "gateway-giantswarm-default-https-tls",
 		"Name of the Kubernetes secret containing the Grafana Gateway TLS certificate.")
 	pflag.BoolVar(&cfg.Grafana.SSOOrgMappingEnabled, flagGrafanaSSOOrgMappingEnabled, true,
-		"Write the Grafana generic_oauth org_mapping from GrafanaOrganization RBAC settings. When disabled, SSO settings are left untouched and spec.rbac is ignored.")
+		"Write the Grafana generic_oauth org_mapping from GrafanaOrganization RBAC settings. When disabled, SSO settings are left untouched, and spec.rbac is ignored unless the JWT org mapping Secret is enabled.")
+	pflag.BoolVar(&cfg.Grafana.JWTOrgMappingSecretEnabled, flagGrafanaJWTOrgMappingSecretEnabled, true,
+		"Write the Grafana org mapping from GrafanaOrganization RBAC settings to the JWT org mapping Secret, for Grafana JWT authentication.")
+	pflag.StringVar(&cfg.Grafana.JWTOrgMappingSecretNamespace, flagGrafanaJWTOrgMappingSecretNamespace, "monitoring",
+		"Kubernetes namespace of the JWT org mapping Secret.")
+	pflag.StringVar(&cfg.Grafana.JWTOrgMappingSecretName, flagGrafanaJWTOrgMappingSecretName, "grafana-mcp-org-mapping",
+		"Name of the JWT org mapping Secret.")
+	pflag.StringVar(&cfg.Grafana.JWTOrgMappingDeploymentName, flagGrafanaJWTOrgMappingDeploymentName, "grafana-mcp",
+		"Name of the Deployment rolled when the JWT org mapping changes. It runs in the namespace of the JWT org mapping Secret.")
 
 	// Default tenant flag
 	pflag.StringVar(&cfg.DefaultTenant, flagDefaultTenant, "giantswarm",
@@ -376,6 +389,8 @@ func parseFlags() (err error) {
 	// Alloy pipeline knob flags
 	pflag.StringVar(&cfg.Monitoring.MimirRemoteWriteTimeout, flagMonitoringMimirRemoteWriteTimeout, "60s",
 		"Timeout for Alloy Mimir remote write operations.")
+	pflag.StringVar(&cfg.Monitoring.ManagementClusterRemoteWriteURL, flagMonitoringMCRemoteWriteURL, "",
+		"In-cluster Mimir remote write URL for the management cluster's own Alloy agent, e.g. http://mimir-gateway.mimir.svc/api/v1/push. The agent keeps sending its basic auth credentials. Empty (default) uses the public gateway.")
 	pflag.StringVar(&cfg.Logging.LokiMaxBackoffPeriod, flagLoggingLokiMaxBackoffPeriod, "10m",
 		"Maximum backoff period for Alloy Loki remote write retries.")
 	pflag.StringVar(&cfg.Logging.LokiRemoteTimeout, flagLoggingLokiRemoteTimeout, "60s",
@@ -582,7 +597,11 @@ func setupApplication() error {
 
 	if cfg.Operator.Controllers.GrafanaOrganization.Enabled {
 		if !cfg.Grafana.SSOOrgMappingEnabled {
-			setupLog.Info("grafana SSO org mapping is disabled; GrafanaOrganization spec.rbac is ignored and SSO settings are left untouched")
+			if cfg.Grafana.JWTOrgMappingSecretEnabled {
+				setupLog.Info("grafana SSO org mapping is disabled; SSO settings are left untouched and GrafanaOrganization spec.rbac feeds only the JWT org mapping secret")
+			} else {
+				setupLog.Info("grafana SSO org mapping is disabled; GrafanaOrganization spec.rbac is ignored and SSO settings are left untouched")
+			}
 		}
 
 		// Setup controller for the GrafanaOrganization resource.

@@ -9,9 +9,14 @@ load ../helper.bash
   assert_line --partial github_atlas
 }
 
-@test "phoenix ticket alerts are delivered to Github" {
+@test "moose ticket alerts are delivered to Team Atlas's Github route" {
+  run amtool team=moose severity=ticket
+  assert_line --partial github_atlas
+}
+
+@test "phoenix ticket alerts are delivered to Team Octopus's Github route" {
   run amtool team=phoenix severity=ticket
-  assert_line --partial github_phoenix
+  assert_line github_octopus
 }
 
 @test "shield ticket alerts are delivered to Github" {
@@ -19,17 +24,32 @@ load ../helper.bash
   assert_line --partial github_shield
 }
 
-@test "rocket ticket alerts are delivered to Github" {
+@test "rocket ticket alerts are delivered to Team Octopus's Github route" {
   run amtool team=rocket severity=ticket
-  assert_line --partial github_rocket
+  assert_line github_octopus
 }
 
-@test "honeybadger ticket alerts are delivered to Github" {
+@test "honeybadger ticket alerts are delivered to Team Octopus's Github route" {
   run amtool team=honeybadger severity=ticket
-  assert_line --partial github_honeybadger
+  assert_line github_octopus
 }
 
-@test "tenet ticket alerts are delivered to Github" {
+@test "tenet ticket alerts are delivered to Team Octopus's Github route" {
   run amtool team=tenet severity=ticket
-  assert_line --partial github_tenet
+  assert_line github_octopus
+}
+
+@test "octopus ticket alerts are delivered to Github" {
+  run amtool team=octopus severity=ticket
+  assert_line github_octopus
+}
+
+@test "cabbage ticket alerts are delivered to Team Octopus's Github route" {
+  run amtool team=cabbage severity=ticket
+  assert_line --partial github_octopus
+}
+
+@test "tinkerers ticket alerts are delivered to Team Octopus's Github route" {
+  run amtool team=tinkerers severity=ticket
+  assert_line github_octopus
 }

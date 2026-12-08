@@ -66,7 +66,7 @@ func QueryTSDBHeadSeries(ctx context.Context, query, metricsQueryURL, defaultTen
 	api := v1.NewAPI(c)
 
 	queryContext, cancel := context.WithTimeout(ctx, timeout)
-	val, _, err := api.Query(queryContext, query, time.Now())
+	val, _, _, err := api.Query(queryContext, query, time.Now())
 	cancel()
 	if err != nil {
 		return 0, fmt.Errorf("failed to query prometheus: %w", err)

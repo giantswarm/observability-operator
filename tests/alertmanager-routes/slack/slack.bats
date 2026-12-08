@@ -24,11 +24,41 @@ load ../helper.bash
   assert_line root
 }
 
+@test "moose paging alerts are delivered to Team Atlas's Slack" {
+  run amtool team=moose severity=page
+  assert_line --partial team_atlas_slack
+}
+
+@test "moose notify alerts are delivered to Team Atlas's Slack" {
+  run amtool team=moose severity=notify
+  assert_line --partial team_atlas_slack
+}
+
 # Slack for Team Phoenix
 
-@test "phoenix silent sloth alerts are delivered to slack" {
+@test "phoenix silent sloth alerts are delivered to Team Octopus's Slack" {
   run amtool team=phoenix sloth_severity=page silence=true
-  assert_line team_phoenix_slack
+  assert_line team_octopus_slack
+}
+
+@test "phoenix page alerts are delivered to Team Octopus's Slack" {
+  run amtool team=phoenix severity=page
+  assert_line team_octopus_slack
+}
+
+@test "phoenix notify alerts are delivered to Team Octopus's Slack" {
+  run amtool team=phoenix severity=notify
+  assert_line team_octopus_slack
+}
+
+@test "rocket inhibition alerts are not delivered to slack" {
+  run amtool team=rocket severity=notify alertname=Inhibition
+  assert_line root
+}
+
+@test "honeybadger inhibition alerts are not delivered to slack" {
+  run amtool team=honeybadger severity=notify alertname=InhibitionClusterIsNotRunningPrometheusAgent
+  assert_line root
 }
 
 # Slack for Team Shield
@@ -45,26 +75,43 @@ load ../helper.bash
 
 # Slack for Team Rocket
 
-@test "rocket page alerts are delivered to slack" {
+@test "rocket page alerts are delivered to Team Octopus's Slack" {
   run amtool team=rocket severity=page
-  assert_line team_rocket_slack
+  assert_line team_octopus_slack
 }
 
-@test "rocket notify alerts are delivered to slack" {
+@test "rocket notify alerts are delivered to Team Octopus's Slack" {
   run amtool team=rocket severity=notify
-  assert_line team_rocket_slack
+  assert_line team_octopus_slack
 }
 
 # Slack for Team Honeybadger
 
-@test "honeybadger page alerts are delivered to slack" {
+@test "honeybadger page alerts are delivered to Team Octopus's Slack" {
   run amtool team=honeybadger severity=page
-  assert_line team_honeybadger_slack
+  assert_line team_octopus_slack
 }
 
-@test "honeybadger notify alerts are delivered to slack" {
+@test "honeybadger notify alerts are delivered to Team Octopus's Slack" {
   run amtool team=honeybadger severity=notify
-  assert_line team_honeybadger_slack
+  assert_line team_octopus_slack
+}
+
+# Slack for Team Octopus
+
+@test "octopus page alerts are delivered to slack" {
+  run amtool team=octopus severity=page
+  assert_line team_octopus_slack
+}
+
+@test "octopus notify alerts are delivered to slack" {
+  run amtool team=octopus severity=notify
+  assert_line team_octopus_slack
+}
+
+@test "cabbage page alerts are delivered to Team Octopus's Slack" {
+  run amtool team=cabbage severity=page
+  assert_line team_octopus_slack
 }
 
 # Slack for Team Planeteers
@@ -84,11 +131,16 @@ load ../helper.bash
   assert_line root
 }
 
-# Slack for Team Tenet
+# Slack for Team Tenet and Team Tinkerers (Team Octopus)
 
-@test "tenet notify alerts are delivered to slack" {
+@test "tenet notify alerts are delivered to Team Octopus's Slack" {
   run amtool team=tenet severity=notify
-  assert_line team_tenet_slack
+  assert_line team_octopus_slack
+}
+
+@test "tinkerers notify alerts are delivered to Team Octopus's Slack" {
+  run amtool team=tinkerers severity=notify
+  assert_line team_octopus_slack
 }
 
 # Slack for Flack alerts

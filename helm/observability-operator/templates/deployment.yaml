@@ -37,6 +37,10 @@ spec:
         - --grafana-gateway-tls-secret-namespace={{ $.Values.grafana.gatewayTLSSecretNamespace }}
         - --grafana-gateway-tls-secret-name={{ $.Values.grafana.gatewayTLSSecretName }}
         - --grafana-sso-org-mapping-enabled={{ $.Values.grafana.ssoOrgMapping.enabled }}
+        - --grafana-jwt-org-mapping-secret-enabled={{ $.Values.grafana.jwtOrgMappingSecret.enabled }}
+        - --grafana-jwt-org-mapping-secret-namespace={{ $.Values.grafana.jwtOrgMappingSecret.namespace }}
+        - --grafana-jwt-org-mapping-secret-name={{ $.Values.grafana.jwtOrgMappingSecret.name }}
+        - --grafana-jwt-org-mapping-deployment-name={{ $.Values.grafana.jwtOrgMappingSecret.deploymentName }}
         - --grafana-datasource-loki-url={{ $.Values.grafana.datasources.lokiURL }}
         - --grafana-datasource-mimir-url={{ $.Values.grafana.datasources.mimirURL }}
         - --grafana-datasource-mimir-alertmanager-url={{ $.Values.grafana.datasources.mimirAlertmanagerURL }}
@@ -112,6 +116,7 @@ spec:
         - --monitoring-vcenter-enabled={{ .enabled }}
         {{- end }}
         - --monitoring-mimir-remote-write-timeout={{ .mimirRemoteWriteTimeout }}
+        - --monitoring-management-cluster-remote-write-url={{ .managementClusterRemoteWriteURL }}
         {{- with .ruler }}
         - --monitoring-ruler-url={{ .url }}
         {{- end }}
