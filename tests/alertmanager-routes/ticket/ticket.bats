@@ -12,6 +12,7 @@ load ../helper.bash
 @test "moose ticket alerts are delivered to Team Atlas's Github route" {
   run amtool team=moose severity=ticket
   assert_line --partial github_atlas
+  refute_line --partial github_moose
 }
 
 @test "phoenix ticket alerts are delivered to Team Octopus's Github route" {

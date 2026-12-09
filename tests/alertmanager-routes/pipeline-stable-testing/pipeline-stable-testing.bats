@@ -25,6 +25,11 @@ load ../helper.bash
   refute_line --partial pagerduty-phoenix
 }
 
+@test "atlas paging alerts page nobody when Team Moose has no token" {
+  run amtool team=atlas severity=page pipeline=stable-testing
+  refute_line --partial pagerduty-
+}
+
 @test "octopus paging alerts with pipeline=stable-testing are delivered to Slack" {
   run amtool team=octopus severity=page pipeline=stable-testing
   assert_line --partial team_octopus_slack
