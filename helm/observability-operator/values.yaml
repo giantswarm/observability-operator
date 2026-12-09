@@ -166,6 +166,25 @@ monitoring:
   # -- Timeout for Alloy Mimir remote write operations
   mimirRemoteWriteTimeout: "60s"
 
+  # -- Named rules for series Alloy drops before remote-writing them to Mimir.
+  # Each rule drops the series whose metric name fully matches `regex`. `labels`, when set,
+  # restricts it to series whose label values fully match the given regexes; external labels
+  # such as `cluster_id` and `cluster_type` are already set when the rules run. `tenants` lists
+  # the tenants whose remote write the rule applies to; empty means the default tenant only.
+  # Rules are keyed by name so a configuration layer (shared-configs, then an installation's
+  # configs repo) can add or replace one rule, or turn an inherited one off with
+  # `enabled: false` or `null`, without restating the others. Empty drops nothing.
+  # See docs/cluster.md for how to check a rule before enabling it.
+  # Example:
+  #   metricsDrop:
+  #     kubelet-go-runtime:
+  #       labels:
+  #         job: kubelet
+  #         # metrics_path only exists on the kubelet's series: /metrics, /metrics/cadvisor
+  #         # or /metrics/probes (kube-prometheus-stack copies it from __metrics_path__).
+  #         metrics_path: /metrics
+  #       regex: go_(gc|memstats)_.+|go_info
+  metricsDrop: {}
   # -- In-cluster Mimir remote write URL for the Alloy agent of the management cluster itself,
   # e.g. "http://mimir-gateway.mimir.svc/api/v1/push". Mimir runs on the management cluster, so
   # this agent does not need the public gateway. It keeps sending its basic auth credentials,
