@@ -395,8 +395,8 @@ func parseFlags() (err error) {
 	var metricsDrop string
 	pflag.StringVar(&metricsDrop, flagMonitoringMetricsDrop, "",
 		"JSON object of named rules for series Alloy drops before remote write: {\"<name>\": {\"regex\": \"\", \"labels\": {\"<label>\": \"<regex>\"}, \"tenants\": [], \"enabled\": true}}. Empty drops nothing.")
-	pflag.StringVar(&cfg.Monitoring.ManagementClusterRemoteWriteURL, flagMonitoringMCRemoteWriteURL, "",
-		"In-cluster Mimir remote write URL for the management cluster's own Alloy agent, e.g. http://mimir-gateway.mimir.svc/api/v1/push. The agent keeps sending its basic auth credentials. Empty (default) uses the public gateway.")
+	pflag.StringVar(&cfg.Monitoring.ManagementClusterRemoteWriteURL, flagMonitoringMCRemoteWriteURL, "http://mimir-gateway.mimir.svc/api/v1/push",
+		"In-cluster Mimir remote write URL for the management cluster's own Alloy agent. The agent keeps sending its basic auth credentials. Empty uses the public gateway.")
 	pflag.StringVar(&cfg.Logging.LokiMaxBackoffPeriod, flagLoggingLokiMaxBackoffPeriod, "10m",
 		"Maximum backoff period for Alloy Loki remote write retries.")
 	pflag.StringVar(&cfg.Logging.LokiRemoteTimeout, flagLoggingLokiRemoteTimeout, "60s",

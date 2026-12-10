@@ -170,8 +170,8 @@ type MonitoringConfig struct {
 	// reach the Mimir gateway Service directly instead of leaving the cluster to come back in
 	// through the public gateway. The agent keeps sending its basic auth credentials, which the
 	// in-cluster gateway ignores, so any endpoint that accepts them works here.
-	// Empty (default) sends the management cluster's metrics to the public gateway, like the
-	// workload clusters.
+	// Defaults to the in-cluster Mimir gateway. Empty sends the management cluster's metrics to
+	// the public gateway, like the workload clusters.
 	ManagementClusterRemoteWriteURL string
 }
 
