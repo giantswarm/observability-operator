@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Update `golang.org/x/net` to v0.65.0 to fix CVE-2026-97044 and CVE-2026-97047.
+
 ### Changed
 
 - Send the management cluster's metrics to Mimir inside the cluster by default. Set `monitoring.managementClusterRemoteWriteURL` to `""` to keep the public gateway.
@@ -27,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add `monitoring.managementClusterRemoteWriteURL` to send the management cluster's metrics to Mimir inside the cluster.
+
+### Changed
+
+- Page Team Moose for alerts of Team Atlas.
 
 ## [0.90.0] - 2026-12-07
 

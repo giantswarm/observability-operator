@@ -51,7 +51,7 @@ alerting:
   # It replaces the aliased team's own PagerDuty routes. Set an alias to null to stop it.
   pagerdutyTeamAliases:
     tenet: octopus
-    moose: atlas
+    atlas: moose
     phoenix: octopus
     rocket: octopus
     tinkerers: octopus
