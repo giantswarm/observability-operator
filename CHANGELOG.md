@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Update sigs.k8s.io/cluster-api to v1.14.4 (giantswarm/observability-operator#937)
+
 ## [0.93.0] - 2026-12-15
 
 ### Changed
