@@ -7,10 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- Give a group listed under several roles of a `GrafanaOrganization` its highest role in Grafana.
-
 ## [0.93.0] - 2026-12-15
 
 ### Changed

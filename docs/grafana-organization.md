@@ -32,7 +32,7 @@ Maps identity provider groups to Grafana roles. The operator writes these mappin
 
 A group entry of `"*"` matches every user.
 
-A user can match several groups across `admins`, `editors` and `viewers`. Grafana evaluates the `"*"` entries first, then the group entries. It keeps the highest role per organization. For example, a user in a `"*"` viewer entry and in an editor group gets the Editor role. A group listed under several roles gets its highest role. The SSO organization mapping and the JWT organization mapping follow the same rule.
+A user can match several groups across `admins`, `editors` and `viewers`. Grafana evaluates the `"*"` entries first, then the group entries. It keeps the highest role per organization. For example, a user in a `"*"` viewer entry and in an editor group gets the Editor role. A group listed under several roles of one organization gets its lowest role: the operator writes admins, then editors, then viewers, and Grafana keeps the last entry. The SSO organization mapping and the JWT organization mapping follow the same rule.
 
 ### `spec.tenants`
 
