@@ -72,6 +72,8 @@ func (s *Service) ConfigureSSOSettings(ctx context.Context, organizations []*org
 
 // generateGrafanaOrgsMapping generates Grafana organization mappings from the provided organizations.
 // Each organization's users are mapped to Grafana roles (Admin, Editor, Viewer) based on their attributes.
+// An attribute listed under several roles of one organization is mapped once, with its highest role:
+// Grafana keeps only the last mapping of an attribute for an organization.
 func generateGrafanaOrgsMapping(organizations []*organization.Organization) (string, error) {
 	var orgMappings []string
 	for _, organization := range organizations {
@@ -79,22 +81,32 @@ func generateGrafanaOrgsMapping(organizations []*organization.Organization) (str
 			return "", fmt.Errorf("organization name cannot be empty")
 		}
 
+		// Roles are processed from highest to lowest, so the first mapping of an attribute has its highest role.
+		mapped := map[string]struct{}{}
+		addMapping := func(orgAttribute, role string) {
+			if _, ok := mapped[orgAttribute]; ok {
+				return
+			}
+			mapped[orgAttribute] = struct{}{}
+			orgMappings = append(orgMappings, buildOrgMapping(organization.Name(), orgAttribute, role))
+		}
+
 		// Process admins
 		for _, adminOrgAttribute := range organization.Admins() {
 			if adminOrgAttribute == "" {
 				return "", fmt.Errorf("admin attribute cannot be empty for organization %s", organization.Name())
 			}
-			orgMappings = append(orgMappings, buildOrgMapping(organization.Name(), adminOrgAttribute, grafanaAdminRole))
+			addMapping(adminOrgAttribute, grafanaAdminRole)
 		}
 
 		// Process editors
 		for _, editorOrgAttribute := range organization.Editors() {
-			orgMappings = append(orgMappings, buildOrgMapping(organization.Name(), editorOrgAttribute, grafanaEditorRole))
+			addMapping(editorOrgAttribute, grafanaEditorRole)
 		}
 
 		// Process viewers
 		for _, viewerOrgAttribute := range organization.Viewers() {
-			orgMappings = append(orgMappings, buildOrgMapping(organization.Name(), viewerOrgAttribute, grafanaViewerRole))
+			addMapping(viewerOrgAttribute, grafanaViewerRole)
 		}
 	}
 
