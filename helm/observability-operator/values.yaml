@@ -61,7 +61,7 @@ alerting:
   # It replaces the aliased team's own GitHub route. Set an alias to null to stop it.
   ticketTeamAliases:
     tenet: octopus
-    moose: atlas
+    atlas: moose
     phoenix: octopus
     rocket: octopus
     tinkerers: octopus

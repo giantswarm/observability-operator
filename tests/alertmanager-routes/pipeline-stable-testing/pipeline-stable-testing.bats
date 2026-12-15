@@ -30,6 +30,11 @@ load ../helper.bash
   refute_line --partial pagerduty-
 }
 
+@test "atlas ticket alerts open no issue when there is no moose team" {
+  run amtool team=atlas severity=ticket
+  refute_line --partial github_
+}
+
 @test "octopus paging alerts with pipeline=stable-testing are delivered to Slack" {
   run amtool team=octopus severity=page pipeline=stable-testing
   assert_line --partial team_octopus_slack
