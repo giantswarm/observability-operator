@@ -12,7 +12,7 @@ require (
 	github.com/go-logr/logr v1.4.4
 	github.com/go-openapi/runtime v0.34.1
 	github.com/goccy/go-yaml v1.19.2
-	github.com/grafana/grafana-openapi-client-go v0.0.0-20261204140603-79c6cf8e22bd
+	github.com/grafana/grafana-openapi-client-go v0.0.0-20261214112838-780461d5d123
 	github.com/grafana/loki/v3 v3.7.11
 	github.com/jellydator/ttlcache/v3 v3.4.1
 	github.com/onsi/ginkgo/v2 v2.37.0
