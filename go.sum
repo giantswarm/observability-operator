@@ -237,8 +237,8 @@ github.com/grafana/dskit v0.0.0-20261020024919-08fe193cb625 h1:110q94I4JpWGj6Rrb
 github.com/grafana/dskit v0.0.0-20261020024919-08fe193cb625/go.mod h1:nQfsT41DI2m4MbDhgwm7aGK/krVLCZnra3LKnS0tzrs=
 github.com/grafana/gomemcache v0.0.0-20260728143316-9448343bd654 h1:d04mpP3+tVfBec0NkKKASCnzps5xfd8UY5gBoVFOba0=
 github.com/grafana/gomemcache v0.0.0-20260728143316-9448343bd654/go.mod h1:j/s0jkda4UXTemDs7Pgw/vMT06alWc42CHisvYac0qw=
-github.com/grafana/grafana-openapi-client-go v0.0.0-20261204140603-79c6cf8e22bd h1:svYXMmOk25N5yORQvipbjuY/YWLR6IFs+CkOlIcbgvE=
-github.com/grafana/grafana-openapi-client-go v0.0.0-20261204140603-79c6cf8e22bd/go.mod h1:URbJAmPxdWo8DpW5Ra7crLUETdxezMGVnvyltRV+1tE=
+github.com/grafana/grafana-openapi-client-go v0.0.0-20261214112838-780461d5d123 h1:Ia40U1nVqCFf4J7juGGbAuA9PAinXpgrA0Mv7htEROw=
+github.com/grafana/grafana-openapi-client-go v0.0.0-20261214112838-780461d5d123/go.mod h1:LrWbXVumbcipZp3sxlFcjI6PbG6J0cbDRgpGTU/xIKw=
 github.com/grafana/jsonparser v0.0.0-20250909130937-5f438463be34 h1:sQ4hElLT1o+YcyfAF10AGW7nNwFuQvc2NU7qLZ6UhFc=
 github.com/grafana/jsonparser v0.0.0-20250909130937-5f438463be34/go.mod h1:796sq+UcONnSlzA3RtlBZ+b/hrerkZXiEmO8oMjyRwY=
 github.com/grafana/loki/pkg/push v0.0.0-20250630054201-94c0ba7b0952 h1:rLzoJGDnoXsZV2j/2atL6OVk9AHluTbDOD8Ls9trtIA=
