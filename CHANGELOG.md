@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.93.0] - 2026-12-15
+
 ### Changed
 
 - Send the management cluster's metrics to Mimir inside the cluster by default. Set `monitoring.managementClusterRemoteWriteURL` to `""` to keep the public gateway.
@@ -1441,7 +1443,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initialize project and create heartbeat for the installation.
 
-[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.92.0...HEAD
+[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.93.0...HEAD
+[0.93.0]: https://github.com/giantswarm/observability-operator/compare/v0.92.0...v0.93.0
 [0.92.0]: https://github.com/giantswarm/observability-operator/compare/v0.91.0...v0.92.0
 [0.91.0]: https://github.com/giantswarm/observability-operator/compare/v0.90.0...v0.91.0
 [0.90.0]: https://github.com/giantswarm/observability-operator/compare/v0.89.1...v0.90.0
