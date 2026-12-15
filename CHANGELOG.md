@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Tag the Cronitor heartbeat monitors with `team:moose`.
+
 ## [0.93.0] - 2026-12-15
 
 ### Changed
