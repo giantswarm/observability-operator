@@ -7,20 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- Add `monitoring.managementClusterRemoteWriteURL` to send the management cluster's metrics to Mimir inside the cluster.
-
 ### Changed
 
 - Update sigs.k8s.io/cluster-api to v1.14.4 (giantswarm/observability-operator#937)
+
+## [0.93.0] - 2026-12-15
+
+### Changed
+
+- Send the management cluster's metrics to Mimir inside the cluster by default. Set `monitoring.managementClusterRemoteWriteURL` to `""` to keep the public gateway.
+- Page Team Moose for alerts of Team Atlas.
+
+### Security
+
+- Fix CVE-2026-97044 and CVE-2026-97047.
+
+## [0.92.0] - 2026-12-08
+
+### Added
+
+- Add `monitoring.metricsDrop` to drop metrics before Alloy sends them to Mimir.
+- Alertmanager inhibition `inhibit_observability_storage_repeatedly_low` / `cancel_if_observability_storage_repeatedly_low` for the same cluster, namespace and PVC. It has no effect until the alerts in giantswarm/prometheus-rules carry these labels (giantswarm/giantswarm#39626).
+
+### Changed
+
+- Read the observability-bundle `OCIRepository` through `source.toolkit.fluxcd.io/v1` instead of `v1beta2`, which Flux 2.8 removes.
+
+## [0.91.0] - 2026-12-07
+
+### Added
+
+- Add `monitoring.managementClusterRemoteWriteURL` to send the management cluster's metrics to Mimir inside the cluster.
+- Restart the `grafana-mcp` Deployment in the `monitoring` namespace when the Grafana organization mapping changes.
+
+### Changed
+
+- Write the Grafana organization mapping to the `grafana-mcp-org-mapping` Secret by default, turned off with `grafana.jwtOrgMappingSecret.enabled: false`.
+
+### Fixed
+
+- Keep the Grafana organization roles of all users while a `GrafanaOrganization` is renamed.
 
 ## [0.90.0] - 2026-12-07
 
 ### Added
 
 - Write the Grafana organization mapping to the `grafana-mcp-org-mapping` Secret in the `monitoring` namespace, off by default and enabled with `grafana.jwtOrgMappingSecret.enabled: true`.
-- Restart the `grafana-mcp` Deployment in the `monitoring` namespace when the Grafana organization mapping changes.
 
 ### Changed
 
@@ -29,12 +61,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: run the Go tests once, in `go-build`, and run the Alertmanager integration tests only when Alertmanager files change.
 - The `Mimir Cardinality` datasource goes to Grafana's default organization (org 1), whatever its name.
 - Update github.com/go-openapi/runtime to v0.33.5 (giantswarm/observability-operator#1153)
-- Write the Grafana organization mapping to the `grafana-mcp-org-mapping` Secret by default, turned off with `grafana.jwtOrgMappingSecret.enabled: false`.
 
 ### Fixed
 
 - Keep the Grafana SSO organization roles of all users while a `GrafanaOrganization` waits for its organization in Grafana.
-- Keep the Grafana organization roles of all users while a `GrafanaOrganization` is renamed.
 - Skip the re-provisioning of Grafana organizations and dashboards when a `grafana-mcp` pod restarts.
 - Skip the re-provisioning of Grafana organizations and dashboards when a ready Grafana pod changes.
 
@@ -1416,7 +1446,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initialize project and create heartbeat for the installation.
 
-[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.90.0...HEAD
+[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.93.0...HEAD
+[0.93.0]: https://github.com/giantswarm/observability-operator/compare/v0.92.0...v0.93.0
+[0.92.0]: https://github.com/giantswarm/observability-operator/compare/v0.91.0...v0.92.0
+[0.91.0]: https://github.com/giantswarm/observability-operator/compare/v0.90.0...v0.91.0
 [0.90.0]: https://github.com/giantswarm/observability-operator/compare/v0.89.1...v0.90.0
 [0.89.1]: https://github.com/giantswarm/observability-operator/compare/v0.89.0...v0.89.1
 [0.89.0]: https://github.com/giantswarm/observability-operator/compare/v0.88.0...v0.89.0

@@ -55,9 +55,22 @@ load ../helper.bash
   assert_line team_planeteers_slack
 }
 
-@test "moose paging alerts page Team Atlas through the default alias" {
+@test "moose paging alerts page Team Moose" {
   run amtool team=moose severity=page pipeline=stable
-  assert_line --partial pagerduty-atlas
+  assert_line --partial pagerduty-moose
+  refute_line --partial pagerduty-atlas
+}
+
+@test "atlas paging alerts page only Team Moose although atlas has its own token" {
+  run amtool team=atlas severity=page pipeline=stable
+  assert_line --partial pagerduty-moose
+  refute_line --partial pagerduty-atlas
+}
+
+@test "atlas all-pipelines alerts page only Team Moose although atlas has its own token" {
+  run amtool team=atlas severity=page all_pipelines=true
+  assert_line --partial pagerduty-moose
+  refute_line --partial pagerduty-atlas
 }
 
 @test "octopus paging alerts page Team Octopus" {
