@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.94.0] - 2026-12-16
+
 ### Changed
 
 - Tag the Cronitor heartbeat monitors with `team:moose`.
@@ -1447,7 +1449,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initialize project and create heartbeat for the installation.
 
-[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.93.0...HEAD
+[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.94.0...HEAD
+[0.94.0]: https://github.com/giantswarm/observability-operator/compare/v0.93.0...v0.94.0
 [0.93.0]: https://github.com/giantswarm/observability-operator/compare/v0.92.0...v0.93.0
 [0.92.0]: https://github.com/giantswarm/observability-operator/compare/v0.91.0...v0.92.0
 [0.91.0]: https://github.com/giantswarm/observability-operator/compare/v0.90.0...v0.91.0
