@@ -4,15 +4,16 @@ load ../helper.bash
 
 # Ticket alerts
 
-@test "atlas ticket alerts are delivered to Github" {
+@test "atlas ticket alerts are delivered only to Team Moose's Github route although atlas is a team" {
   run amtool team=atlas severity=ticket
-  assert_line --partial github_atlas
+  assert_line --partial github_moose
+  refute_line --partial github_atlas
 }
 
-@test "moose ticket alerts are delivered to Team Atlas's Github route" {
+@test "moose ticket alerts are delivered to Github" {
   run amtool team=moose severity=ticket
-  assert_line --partial github_atlas
-  refute_line --partial github_moose
+  assert_line --partial github_moose
+  refute_line --partial github_atlas
 }
 
 @test "phoenix ticket alerts are delivered to Team Octopus's Github route" {

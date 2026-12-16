@@ -12,7 +12,7 @@ import (
 // TestTeamsTicketRouting tests GitHub webhook routing for all teams in a single test
 func TestTeamsTicketRouting(t *testing.T) {
 	testCases := []helper.TestCase{
-		// Atlas team ticket alert
+		// Atlas team ticket alert, opened for Team Moose
 		{
 			Alert: helper.Alert{
 				Name: "TestTicketAtlasAlert",
@@ -28,12 +28,12 @@ func TestTeamsTicketRouting(t *testing.T) {
 			},
 			Expectations: []helper.Expectation{
 				{
-					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/atlas",
-					BodyParts: []string{`{"receiver":"github_atlas","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketAtlasAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"atlas"}`},
+					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/moose",
+					BodyParts: []string{`{"receiver":"github_moose","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketAtlasAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"atlas"}`},
 				},
 			},
 		},
-		// Moose team ticket alert, routed like Atlas while Moose takes over Atlas
+		// Moose team ticket alert
 		{
 			Alert: helper.Alert{
 				Name: "TestTicketMooseAlert",
@@ -49,8 +49,8 @@ func TestTeamsTicketRouting(t *testing.T) {
 			},
 			Expectations: []helper.Expectation{
 				{
-					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/atlas",
-					BodyParts: []string{`{"receiver":"github_atlas","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketMooseAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"moose"}`},
+					URL:       "http://localhost:8081/v1/webhook?owner=giantswarm&repo=giantswarm&labels=team/moose",
+					BodyParts: []string{`{"receiver":"github_moose","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"TestTicketMooseAlert","cluster_id":"test-cluster","installation":"test-installation","pipeline":"stable","provider":"aws","severity":"ticket","status":"firing","team":"moose"}`},
 				},
 			},
 		},
