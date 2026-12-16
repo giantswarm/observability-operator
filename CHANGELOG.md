@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Tag the Cronitor heartbeat monitors with `team:moose`.
+- Open alert tickets of Team Atlas for Team Moose, with the `team/moose` label.
 
 ## [0.93.0] - 2026-12-15
 
@@ -19,7 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Send the management cluster's metrics to Mimir inside the cluster by default. Set `monitoring.managementClusterRemoteWriteURL` to `""` to keep the public gateway.
 - Page Team Moose for alerts of Team Atlas.
-- Label alert tickets of Team Atlas and Team Moose with `team/moose`.
 
 ### Security
 
