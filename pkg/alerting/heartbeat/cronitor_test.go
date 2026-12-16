@@ -184,7 +184,7 @@ func TestCreateOrUpdate_UpdateExisting(t *testing.T) {
 		GraceSeconds: 900, // Different from desired 1800
 		Schedule:     every1Hour,
 		Notify:       []string{testPipeline},
-		Tags:         []string{"team:atlas", "pipeline:testing"}, // Same pipeline, so no ping needed
+		Tags:         []string{"team:moose", "pipeline:testing"}, // Same pipeline, so no ping needed
 	}
 
 	callCount := 0
@@ -357,7 +357,7 @@ func TestCreateOrUpdate_EnvironmentChange(t *testing.T) {
 		GraceSeconds: 1800,
 		Schedule:     every1Hour,
 		Notify:       []string{testPipeline},
-		Tags:         []string{"team:atlas", "installation:test-cluster", "pipeline:testing"}, // Old pipeline
+		Tags:         []string{"team:moose", "installation:test-cluster", "pipeline:testing"}, // Old pipeline
 	}
 
 	callCount := 0

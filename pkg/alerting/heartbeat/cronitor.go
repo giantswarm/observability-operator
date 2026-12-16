@@ -24,7 +24,7 @@ const (
 	cronitorAPIBaseURL = "https://cronitor.io/api/monitors"
 	cronitorPingURL    = "https://cronitor.link/p"
 
-	monitorTeamTag      = "team:atlas"
+	monitorTeamTag      = "team:moose"
 	monitorManagedByTag = "managed-by:observability-operator"
 )
 
