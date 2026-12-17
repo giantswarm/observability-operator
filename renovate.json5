@@ -7,18 +7,6 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/^go\\.mod$/',
-      ],
-      matchStrings: [
-        '^[[:space:]]*github\\.com/prometheus/alertmanager => github\\.com/grafana/prometheus-alertmanager (?<currentValue>v.+)',
-      ],
-      datasourceTemplate: 'github-releases',
-      depNameTemplate: 'grafana/mimir',
-      versioningTemplate: 'regex:^mimir-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$',
-    },
-    {
-      customType: 'regex',
-      managerFilePatterns: [
         '/^Makefile\\.custom\\.mk$/',
       ],
       matchStrings: [
@@ -29,15 +17,15 @@
   ],
   packageRules: [
     {
-      matchDatasources: [
-        'github-releases',
+      // go.mod holds alertmanager at Mimir's version.
+      // check-alertmanager-version.sh fails CI when Mimir moves.
+      matchManagers: [
+        'gomod',
       ],
       matchPackageNames: [
-        'grafana/mimir',
+        'github.com/prometheus/alertmanager',
       ],
-      enabled: true,
-      groupName: 'Mimir version tracking',
-      allowedVersions: '!/-(rc|alpha|beta)/',
+      enabled: false,
     },
   ],
 }
