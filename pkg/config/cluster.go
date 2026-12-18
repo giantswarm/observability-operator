@@ -107,6 +107,17 @@ func (c ClusterConfig) GetClusterProvider(cluster *clusterv1.Cluster) (string, e
 	return "", fmt.Errorf("unknown cluster provider for %s", cluster.Spec.InfrastructureRef.Kind)
 }
 
+// IsManagedControlPlaneProvider reports whether the provider runs the Kubernetes API server
+// on its own infrastructure (EKS, AKS, GKE). No node of such a cluster holds the API server's
+// files, such as its audit log.
+func IsManagedControlPlaneProvider(provider string) bool {
+	switch provider {
+	case AWSManagedClusterKindProvider, AzureManagedClusterKindProvider, GCPManagedClusterKindProvider:
+		return true
+	}
+	return false
+}
+
 // IsVCenterProvider returns true if the given cluster is a vCenter provider (vSphere or VCD).
 func (c ClusterConfig) IsVCenterProvider(cluster *clusterv1.Cluster) bool {
 	provider, err := c.GetClusterProvider(cluster)

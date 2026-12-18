@@ -46,6 +46,7 @@ func TestGenerateAlloyLogsConfig(t *testing.T) {
 		loggingEnabled             bool
 		nodeFilteringEnabled       bool
 		networkMonitoringEnabled   bool
+		auditEventHub              *AuditEventHub
 	}{
 		{
 			name: "ManagementCluster_Basic",
@@ -373,6 +374,77 @@ func TestGenerateAlloyLogsConfig(t *testing.T) {
 			networkMonitoringEnabled:   true,
 		},
 		{
+			name: "WorkloadCluster_EKS",
+			cluster: &clusterv1.Cluster{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      testCluster,
+					Namespace: defaultNamespace,
+					Labels: map[string]string{
+						clusterLabel: testCluster,
+					},
+				},
+				Spec: clusterv1.ClusterSpec{
+					InfrastructureRef: clusterv1.ContractVersionedObjectReference{
+						Kind: config.AWSManagedClusterKind,
+					},
+				},
+			},
+			tenants:                    []string{giantswarm},
+			defaultNamespaces:          []string{testSelector},
+			goldenPath:                 filepath.Join("testdata", "logging-config.alloy.240.WC.eks.yaml"),
+			observabilityBundleVersion: semver.MustParse("2.4.0"),
+			loggingEnabled:             true,
+		},
+		{
+			name: "WorkloadCluster_AKS_NoAuditEventHub",
+			cluster: &clusterv1.Cluster{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      testCluster,
+					Namespace: defaultNamespace,
+					Labels: map[string]string{
+						clusterLabel: testCluster,
+					},
+				},
+				Spec: clusterv1.ClusterSpec{
+					InfrastructureRef: clusterv1.ContractVersionedObjectReference{
+						Kind: config.AzureASOManagedClusterKind,
+					},
+				},
+			},
+			tenants:                    []string{giantswarm},
+			defaultNamespaces:          []string{testSelector},
+			goldenPath:                 filepath.Join("testdata", "logging-config.alloy.240.WC.aks.yaml"),
+			observabilityBundleVersion: semver.MustParse("2.4.0"),
+			loggingEnabled:             true,
+		},
+		{
+			name: "WorkloadCluster_AKS_AuditEventHub",
+			cluster: &clusterv1.Cluster{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      testCluster,
+					Namespace: defaultNamespace,
+					Labels: map[string]string{
+						clusterLabel: testCluster,
+					},
+				},
+				Spec: clusterv1.ClusterSpec{
+					InfrastructureRef: clusterv1.ContractVersionedObjectReference{
+						Kind: config.AzureASOManagedClusterKind,
+					},
+				},
+			},
+			tenants:                    []string{giantswarm},
+			defaultNamespaces:          []string{testSelector},
+			goldenPath:                 filepath.Join("testdata", "logging-config.alloy.240.WC.aks-audit-event-hub.yaml"),
+			observabilityBundleVersion: semver.MustParse("2.4.0"),
+			loggingEnabled:             true,
+			auditEventHub: &AuditEventHub{
+				Namespace:        "test-cluster-audit.servicebus.windows.net:9093",
+				Name:             auditEventHubName,
+				ConnectionString: "must-not-appear-in-the-configmap",
+			},
+		},
+		{
 			name: "WorkloadCluster_NeitherEnabled",
 			cluster: &clusterv1.Cluster{
 				ObjectMeta: metav1.ObjectMeta{
@@ -463,6 +535,7 @@ func TestGenerateAlloyLogsConfig(t *testing.T) {
 				tt.observabilityBundleVersion,
 				tt.loggingEnabled,
 				tt.networkMonitoringEnabled,
+				tt.auditEventHub,
 			)
 
 			// Check if this is a "neither enabled" test case (no golden path)

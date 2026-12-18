@@ -260,6 +260,8 @@ loki.source.journal "systemd_journal_run" {
   }
 }
 
+{{- if not .ManagedControlPlane }}
+
 // Kubernetes API server audit logs
 local.file_match "kubernetes_audit" {
   path_targets = [{
@@ -269,6 +271,9 @@ local.file_match "kubernetes_audit" {
     scrape_job  = "audit-logs",
   }]
 }
+{{- end }}
+
+{{- if or (not .ManagedControlPlane) .AuditEventHub }}
 
 loki.process "kubernetes_audit" {
   forward_to = [loki.write.default.receiver]
@@ -307,11 +312,59 @@ loki.process "kubernetes_audit" {
   }
 }
 
+{{- end }}
+
+{{- if not .ManagedControlPlane }}
+
 loki.source.file "kubernetes_audit" {
   targets               = local.file_match.kubernetes_audit.targets
   forward_to            = [loki.process.kubernetes_audit.receiver]
   legacy_positions_file = "/run/alloy/positions.yaml"
 }
+{{- end }}
+
+{{- with .AuditEventHub }}
+
+// On AKS the API server runs on Azure's infrastructure, so no node holds its audit log.
+// cluster-aks streams it into an Azure Event Hub instead, which Alloy reads over Kafka.
+// Every alloy-logs pod joins the same consumer group, so each record is read once.
+loki.source.azure_event_hubs "kubernetes_audit" {
+  fully_qualified_namespace = "{{ .Namespace }}"
+  event_hubs                = ["{{ .Name }}"]
+  group_id                  = "alloy-logs-audit"
+  labels                    = {
+    scrape_job = "audit-logs",
+  }
+  forward_to                = [loki.process.kubernetes_audit_event_hub.receiver]
+
+  authentication {
+    mechanism         = "connection_string"
+    connection_string = remote.kubernetes.secret.credentials.data["{{ $.AuditEventHubConnectionStringKey }}"]
+  }
+}
+
+// Each Azure resource log record carries the audit event as a JSON string in properties.log.
+// Unwrap it so the lines match the audit logs read from file on other providers.
+loki.process "kubernetes_audit_event_hub" {
+  forward_to = [loki.process.kubernetes_audit.receiver]
+
+  stage.json {
+    expressions = {
+      audit_event = "properties.log",
+      time        = "time",
+    }
+  }
+
+  stage.timestamp {
+    source = "time"
+    format = "RFC3339Nano"
+  }
+
+  stage.output {
+    source = "audit_event"
+  }
+}
+{{- end }}
 
 // Loki target configuration
 loki.write "default" {
