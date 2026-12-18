@@ -6,6 +6,7 @@ import (
 
 	"github.com/blang/semver/v4"
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	"github.com/giantswarm/observability-operator/pkg/agent"
@@ -37,6 +38,9 @@ var (
 )
 
 type Service struct {
+	// Client reads the management cluster objects the config depends on, such as the audit
+	// Event Hub Secret of an AKS cluster.
+	Client                  client.Reader
 	Config                  config.Config
 	ConfigurationRepository agent.ConfigurationRepository
 	OrganizationRepository  organization.OrganizationRepository
@@ -50,12 +54,27 @@ func (s *Service) ReconcileCreate(ctx context.Context, cluster *clusterv1.Cluste
 	loggingEnabled := s.Config.Logging.IsLoggingEnabled(cluster)
 	networkMonitoringEnabled := observabilityBundleVersion.GE(networkMonitoringMinVersion) && s.Config.Monitoring.IsNetworkMonitoringEnabled(cluster)
 
-	configMapData, err := s.GenerateAlloyLogsConfigMapData(ctx, cluster, observabilityBundleVersion, loggingEnabled, networkMonitoringEnabled)
+	// Audit logs of AKS clusters come from an Azure Event Hub instead of a file on the nodes.
+	var auditEventHub *AuditEventHub
+	if loggingEnabled {
+		provider, err := s.Config.Cluster.GetClusterProvider(cluster)
+		if err != nil {
+			return fmt.Errorf("failed to get cluster provider: %w", err)
+		}
+		auditEventHub, err = ReadAuditEventHub(ctx, s.Client, cluster, provider)
+		if err != nil {
+			// Audit logs must not hold back the rest of the logs config, such as a credential rotation.
+			logger.Error(err, "alloy-logs-service - skipping audit logs from the event hub")
+			auditEventHub = nil
+		}
+	}
+
+	configMapData, err := s.GenerateAlloyLogsConfigMapData(ctx, cluster, observabilityBundleVersion, loggingEnabled, networkMonitoringEnabled, auditEventHub)
 	if err != nil {
 		return fmt.Errorf("failed to generate alloy logs configmap: %w", err)
 	}
 
-	secretData, err := s.GenerateAlloyLogsSecretData(cluster, loggingEnabled, caBundle, creds)
+	secretData, err := s.GenerateAlloyLogsSecretData(cluster, loggingEnabled, caBundle, creds, auditEventHub)
 	if err != nil {
 		return fmt.Errorf("failed to generate alloy logs secret: %w", err)
 	}

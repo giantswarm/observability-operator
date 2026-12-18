@@ -48,7 +48,7 @@ func ConfigMap(cluster *clusterv1.Cluster) *v1.ConfigMap {
 	}
 }
 
-func (s *Service) GenerateAlloyLogsConfigMapData(ctx context.Context, cluster *clusterv1.Cluster, observabilityBundleVersion semver.Version, loggingEnabled bool, networkMonitoringEnabled bool) (map[string]string, error) {
+func (s *Service) GenerateAlloyLogsConfigMapData(ctx context.Context, cluster *clusterv1.Cluster, observabilityBundleVersion semver.Version, loggingEnabled bool, networkMonitoringEnabled bool, auditEventHub *AuditEventHub) (map[string]string, error) {
 	// Defensive validation: This method should only be called when logging or network monitoring is enabled.
 	// The controller ensures this, but we validate here to catch potential bugs.
 	if !loggingEnabled && !networkMonitoringEnabled {
@@ -94,6 +94,7 @@ func (s *Service) GenerateAlloyLogsConfigMapData(ctx context.Context, cluster *c
 		s.Config.Cluster,
 		s.Config.Logging,
 		s.Config.DefaultTenant,
+		auditEventHub,
 	)
 	if err != nil {
 		return nil, err
@@ -119,9 +120,10 @@ func generateAlloyLoggingConfig(
 	clusterConfig config.ClusterConfig,
 	loggingConfig config.LoggingConfig,
 	defaultTenant string,
+	auditEventHub *AuditEventHub,
 ) (string, error) {
 	// Generate River configuration
-	alloyConfig, err := generateAlloyConfig(tenants, cluster, org, provider, hasCABundle, enableNodeFiltering, enableLogging, enableNetworkMonitoring, clusterConfig, loggingConfig, defaultTenant)
+	alloyConfig, err := generateAlloyConfig(tenants, cluster, org, provider, hasCABundle, enableNodeFiltering, enableLogging, enableNetworkMonitoring, clusterConfig, loggingConfig, defaultTenant, auditEventHub)
 	if err != nil {
 		return "", err
 	}
@@ -181,6 +183,7 @@ func generateAlloyConfig(
 	clusterConfig config.ClusterConfig,
 	loggingConfig config.LoggingConfig,
 	defaultTenant string,
+	auditEventHub *AuditEventHub,
 ) (string, error) {
 	// Ensure default tenant is included
 	if !slices.Contains(tenants, defaultTenant) {
@@ -189,43 +192,52 @@ func generateAlloyConfig(
 
 	// Prepare template data for River configuration
 	data := struct {
-		ClusterID                string
-		ClusterType              string
-		Organization             string
-		Installation             string
-		Provider                 string
-		MaxBackoffPeriod         string
-		RemoteTimeout            string
-		NodeFilteringEnabled     bool
-		LoggingEnabled           bool
-		NetworkMonitoringEnabled bool
-		HasCABundle              bool
-		SecretName               string
-		LoggingURLKey            string
-		LoggingTenantIDKey       string
-		LoggingUsernameKey       string
-		LoggingPasswordKey       string
-		LokiRulerAPIURLKey       string
-		Tenants                  []string
+		ClusterID    string
+		ClusterType  string
+		Organization string
+		Installation string
+		Provider     string
+		// ManagedControlPlane is true when the provider runs the API server, so no node holds
+		// its audit log file.
+		ManagedControlPlane bool
+		// AuditEventHub is the Azure Event Hub carrying the audit logs of an AKS cluster, if any.
+		AuditEventHub                    *AuditEventHub
+		AuditEventHubConnectionStringKey string
+		MaxBackoffPeriod                 string
+		RemoteTimeout                    string
+		NodeFilteringEnabled             bool
+		LoggingEnabled                   bool
+		NetworkMonitoringEnabled         bool
+		HasCABundle                      bool
+		SecretName                       string
+		LoggingURLKey                    string
+		LoggingTenantIDKey               string
+		LoggingUsernameKey               string
+		LoggingPasswordKey               string
+		LokiRulerAPIURLKey               string
+		Tenants                          []string
 	}{
-		ClusterID:                cluster.Name,
-		ClusterType:              clusterConfig.GetClusterType(cluster),
-		Organization:             org,
-		Installation:             clusterConfig.Name,
-		Provider:                 provider,
-		MaxBackoffPeriod:         loggingConfig.LokiMaxBackoffPeriod,
-		RemoteTimeout:            loggingConfig.LokiRemoteTimeout,
-		NodeFilteringEnabled:     enableNodeFiltering,
-		LoggingEnabled:           enableLogging,
-		NetworkMonitoringEnabled: enableNetworkMonitoring,
-		HasCABundle:              hasCABundle,
-		SecretName:               apps.AlloyLogsAppName,
-		LoggingURLKey:            common.LokiURLKey,
-		LoggingTenantIDKey:       common.LokiTenantIDKey,
-		LoggingUsernameKey:       common.LokiUsernameKey,
-		LoggingPasswordKey:       common.LokiPasswordKey,
-		LokiRulerAPIURLKey:       common.LokiRulerAPIURLKey,
-		Tenants:                  tenants,
+		ClusterID:                        cluster.Name,
+		ClusterType:                      clusterConfig.GetClusterType(cluster),
+		Organization:                     org,
+		Installation:                     clusterConfig.Name,
+		Provider:                         provider,
+		ManagedControlPlane:              config.IsManagedControlPlaneProvider(provider),
+		AuditEventHub:                    auditEventHub,
+		AuditEventHubConnectionStringKey: AuditEventHubConnectionStringKey,
+		MaxBackoffPeriod:                 loggingConfig.LokiMaxBackoffPeriod,
+		RemoteTimeout:                    loggingConfig.LokiRemoteTimeout,
+		NodeFilteringEnabled:             enableNodeFiltering,
+		LoggingEnabled:                   enableLogging,
+		NetworkMonitoringEnabled:         enableNetworkMonitoring,
+		HasCABundle:                      hasCABundle,
+		SecretName:                       apps.AlloyLogsAppName,
+		LoggingURLKey:                    common.LokiURLKey,
+		LoggingTenantIDKey:               common.LokiTenantIDKey,
+		LoggingUsernameKey:               common.LokiUsernameKey,
+		LoggingPasswordKey:               common.LokiPasswordKey,
+		LokiRulerAPIURLKey:               common.LokiRulerAPIURLKey,
+		Tenants:                          tenants,
 	}
 
 	// Execute template to generate River configuration
