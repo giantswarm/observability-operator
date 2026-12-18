@@ -63,7 +63,9 @@ func (s *Service) ReconcileCreate(ctx context.Context, cluster *clusterv1.Cluste
 		}
 		auditEventHub, err = ReadAuditEventHub(ctx, s.Client, cluster, provider)
 		if err != nil {
-			return err
+			// Audit logs must not hold back the rest of the logs config, such as a credential rotation.
+			logger.Error(err, "alloy-logs-service - skipping audit logs from the event hub")
+			auditEventHub = nil
 		}
 	}
 

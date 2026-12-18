@@ -72,6 +72,16 @@ All keys are mandatory. Alloy fails to load its configuration if a key is absent
 
 Alloy removes leading and trailing whitespace from all values except the password, which stays a secret. Make sure the password has no trailing newline. Use `stringData` in the Secret manifest, or `kubectl create secret generic --from-literal`, to prevent this.
 
+## API server audit logs
+
+On providers that run their own control plane nodes, Alloy-Logs tails `/var/log/apiserver/audit.log` on every node and labels the lines `scrape_job="audit-logs"`.
+
+On EKS, AKS and GKE the provider runs the API server, so no node holds that file and the operator does not render the file tail.
+
+On AKS the audit logs reach Loki through an Azure Event Hub instead. Set `global.controlPlane.logging.audit.enabled` to `true` in the cluster's cluster-aks values. cluster-aks then creates the Event Hub, streams the `kube-audit-admin` category into it, and has ASO write the connection string to the `<cluster-name>-audit-eventhub` Secret next to the Cluster. When that Secret exists, the operator copies the connection string into the Alloy-Logs Secret and Alloy-Logs reads the `audit` Event Hub with `loki.source.azure_event_hubs` over the Kafka endpoint, port 9093. The workload cluster needs outbound access to `<namespace>.servicebus.windows.net:9093`. The lines carry the same `scrape_job="audit-logs"` label as on other providers, and the time Alloy read them: on its first start Alloy reads every record the Event Hub still retains (7 days by default), so use the timestamps inside the audit event for when a request happened.
+
+EKS clusters do not ship API server audit logs to Loki yet.
+
 ## KEDA namespace
 
 When KEDA authentication is enabled, the operator creates a `ClusterTriggerAuthentication` resource so KEDA `ScaledObjects` can authenticate with Mimir. By default it targets the `keda` namespace. Override it per cluster:

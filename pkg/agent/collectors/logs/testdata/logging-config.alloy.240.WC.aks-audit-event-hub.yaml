@@ -272,18 +272,17 @@ alloy:
           }
         }
         // Each Azure resource log record carries the audit event as a JSON string in properties.log.
-        // Unwrap it so the lines match the audit logs read from file on other providers.
+        // Unwrap it so the lines match the audit logs read from file on other providers. Like those,
+        // lines keep the time they are read at: a new consumer group starts at the oldest record the
+        // Event Hub retains, and the pods read partitions in parallel into the same streams, so the
+        // record times would arrive out of order and Loki would reject the backlog. The audit event
+        // keeps its own timestamps.
         loki.process "kubernetes_audit_event_hub" {
           forward_to = [loki.process.kubernetes_audit.receiver]
           stage.json {
             expressions = {
               audit_event = "properties.log",
-              time        = "time",
             }
-          }
-          stage.timestamp {
-            source = "time"
-            format = "RFC3339Nano"
           }
           stage.output {
             source = "audit_event"
