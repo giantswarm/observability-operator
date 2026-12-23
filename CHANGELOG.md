@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Emit an `AuditEventHubError` warning Event on the Cluster when the audit logs of an AKS cluster are not shipped because the Event Hub connection string has no valid `Endpoint` or its Secret cannot be read.
+
+### Fixed
+
+- Reject a malformed `Endpoint` in the audit Event Hub connection string of an AKS cluster instead of writing it to the Alloy configuration, and keep the connection string out of the operator's error logs.
+
 ## [0.95.0] - 2026-12-23
 
 ### Added
