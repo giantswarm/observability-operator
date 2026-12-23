@@ -447,8 +447,8 @@ podMonitor:
 verticalPodAutoscaler:
   # -- Enable VPA for the operator deployment
   enabled: true
-  # -- VPA update mode: "Off", "Initial", "Recreate", or "Auto"
-  updateMode: "Auto"
+  # -- VPA update mode: "Off", "Initial", "Recreate", "InPlaceOrRecreate", or "Auto" (deprecated)
+  updateMode: "InPlaceOrRecreate"
   # -- Resource policy for VPA recommendations
   resourcePolicy:
     controlledResources:
