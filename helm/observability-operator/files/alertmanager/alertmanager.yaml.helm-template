@@ -142,6 +142,7 @@ route:
   # PagerDuty all-pipelines anytime
   - receiver: pagerduty-{{ .name }}
     matchers:
+    - severity="page"
     - all_pipelines="true"
     - team=~"{{ join "|" $pagerdutyTeams }}"
     - cancel_if_outside_working_hours!="true"
@@ -150,6 +151,7 @@ route:
   # PagerDuty all-pipelines business hours
   - receiver: pagerduty-{{ .name }}
     matchers:
+    - severity="page"
     - all_pipelines="true"
     - team=~"{{ join "|" $pagerdutyTeams }}"
     - cancel_if_outside_working_hours="true"
