@@ -1,1 +1,2 @@
 75e60b606439dfc4f4815ce41f21d25d765f85ce:hack/bin/verify-alerting.sh:curl-auth-user:400
+655e51ad895dca7f41bcbead255c8627be9764b4:pkg/agent/collectors/logs/service_test.go:generic-api-key:30

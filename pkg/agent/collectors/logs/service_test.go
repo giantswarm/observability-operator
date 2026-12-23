@@ -31,7 +31,7 @@ var testRecorder = clientrecord.NewFakeRecorder(100)
 // A malformed audit Event Hub Secret must not hold back the rest of the logs config, such as a
 // rotated Loki password, and must be visible on the Cluster without exposing the key.
 func TestReconcileCreateMalformedAuditEventHubSecret(t *testing.T) {
-	const key = "bXVzdC1ub3QtbGVhaw"
+	const key = "must-not-leak"
 
 	record.InitFromRecorder(testRecorder)
 
