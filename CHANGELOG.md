@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Page only for `severity=page` alerts when `all_pipelines=true` is set, so `notify` and `ticket` alerts with that label no longer reach PagerDuty.
+
 ## [0.94.0] - 2026-12-16
 
 ### Changed

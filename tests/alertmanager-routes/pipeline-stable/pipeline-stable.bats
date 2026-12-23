@@ -14,6 +14,15 @@ load ../helper.bash
   assert_line --partial pagerduty-foo
 }
 
+@test "notify and ticket alerts with all_pipelines=true are NOT delivered to PagerDuty" {
+  for severity in notify ticket; do
+    run amtool team=foo severity=$severity all_pipelines=true
+    refute_line --partial pagerduty-
+    run amtool team=foo severity=$severity all_pipelines=true cancel_if_outside_working_hours=true
+    refute_line --partial pagerduty-
+  done
+}
+
 # Aliased team paging alerts go to the target team PagerDuty receiver
 
 @test "aliased team paging alerts with pipeline=stable are delivered to PagerDuty" {
