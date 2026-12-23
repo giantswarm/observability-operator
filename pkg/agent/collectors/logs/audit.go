@@ -9,6 +9,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/util/validation"
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -96,10 +97,13 @@ func eventHubKafkaEndpoint(connectionString string) (string, error) {
 			// The parse error quotes its input, which can hold the key when the string is malformed.
 			return "", errors.New("endpoint is not a valid URL")
 		}
-		if endpoint.Hostname() == "" {
-			return "", fmt.Errorf("endpoint has no host")
+		// The host goes into the ConfigMap. Without this check, a string separated by anything but
+		// semicolons would parse as one long host that includes the key.
+		host := strings.ToLower(endpoint.Hostname())
+		if len(validation.IsDNS1123Subdomain(host)) > 0 {
+			return "", errors.New("endpoint host is not a valid DNS name")
 		}
-		return endpoint.Hostname() + ":" + auditEventHubKafkaPort, nil
+		return host + ":" + auditEventHubKafkaPort, nil
 	}
 	return "", fmt.Errorf("no endpoint")
 }

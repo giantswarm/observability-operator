@@ -24,14 +24,16 @@ import (
 	"github.com/giantswarm/observability-operator/pkg/credential"
 )
 
+// testRecorder is shared by the package because cluster-api's recorder can be set only once per
+// process.
+var testRecorder = clientrecord.NewFakeRecorder(100)
+
 // A malformed audit Event Hub Secret must not hold back the rest of the logs config, such as a
 // rotated Loki password, and must be visible on the Cluster without exposing the key.
 func TestReconcileCreateMalformedAuditEventHubSecret(t *testing.T) {
 	const key = "bXVzdC1ub3QtbGVhaw"
 
-	// The recorder is a package global that can be set once per test binary.
-	recorder := clientrecord.NewFakeRecorder(1)
-	record.InitFromRecorder(recorder)
+	record.InitFromRecorder(testRecorder)
 
 	scheme := runtime.NewScheme()
 	for _, add := range []func(*runtime.Scheme) error{corev1.AddToScheme, clusterv1.AddToScheme, v1alpha2.AddToScheme} {
@@ -86,7 +88,7 @@ func TestReconcileCreateMalformedAuditEventHubSecret(t *testing.T) {
 	}
 
 	select {
-	case event := <-recorder.Events:
+	case event := <-testRecorder.Events:
 		if !strings.HasPrefix(event, corev1.EventTypeWarning+" "+AuditEventHubErrorReason+" ") {
 			t.Errorf("event = %q, want a %s warning", event, AuditEventHubErrorReason)
 		}

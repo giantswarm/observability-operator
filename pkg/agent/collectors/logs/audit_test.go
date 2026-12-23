@@ -77,6 +77,12 @@ func TestReadAuditEventHub(t *testing.T) {
 			wantErr:  true,
 		},
 		{
+			name:     "AKS with a connection string whose key would end up in the host",
+			provider: config.AzureManagedClusterKindProvider,
+			objects:  []client.Object{auditSecret(map[string][]byte{auditEventHubSecretKey: []byte("Endpoint=sb://ns.servicebus.windows.net,SharedAccessKeyName=audit,SharedAccessKey=c2VjcmV0")})},
+			wantErr:  true,
+		},
+		{
 			name:     "other provider ignores the secret",
 			provider: config.AzureClusterKindProvider,
 			objects:  []client.Object{auditSecret(map[string][]byte{auditEventHubSecretKey: []byte(testConnectionString)})},
