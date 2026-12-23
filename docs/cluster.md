@@ -82,9 +82,9 @@ On AKS the audit logs reach Loki through an Azure Event Hub instead. Set `global
 
 Delivery is at least once. When a node joins or leaves the cluster, Alloy-Logs can read some records again, so Loki can hold duplicate audit lines. Two lines with the same `auditID` and `stage` are normally duplicates.
 
-If the Secret holds an invalid connection string, the operator leaves out the Event Hub, keeps the rest of the logs configuration up to date, and emits a warning Event with the reason `AuditEventHubError` on the Cluster.
+If the Secret holds a connection string without a valid `Endpoint`, the operator leaves out the Event Hub, keeps the rest of the logs configuration up to date, and emits a warning Event with the reason `AuditEventHubError` on the Cluster.
 
-Older cluster-aks versions wrote a connection string with Manage and Send rights to the Secret; newer ones write a Listen-only one. On a cluster that already has audit logging enabled in cluster-aks, even if its audit logs never reached Loki, delete the `<cluster-name>-audit-eventhub` Secret once after the cluster-aks upgrade so ASO writes the new one, then rotate the keys of the `audit` authorization rule on the Event Hubs namespace, because the old string may have been copied into the workload cluster.
+cluster-aks up to and including v1.0.0 writes a connection string with Manage and Send rights to the Secret; later releases write a Listen-only one. On a cluster that already has audit logging enabled in cluster-aks, even if its audit logs never reached Loki, delete the `<cluster-name>-audit-eventhub` Secret once after the cluster-aks upgrade so ASO writes the new one, then rotate the keys of the `audit` authorization rule on the Event Hubs namespace, because the old string may have been copied into the workload cluster.
 
 EKS clusters do not ship API server audit logs to Loki yet.
 

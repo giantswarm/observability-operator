@@ -103,6 +103,10 @@ func eventHubKafkaEndpoint(connectionString string) (string, error) {
 		if len(validation.IsDNS1123Subdomain(host)) > 0 {
 			return "", errors.New("endpoint host is not a valid DNS name")
 		}
+		// With a slash after the host, the wrongly separated fields end up in the path instead.
+		if endpoint.Path != "" && endpoint.Path != "/" {
+			return "", errors.New("endpoint has a path")
+		}
 		return host + ":" + auditEventHubKafkaPort, nil
 	}
 	return "", fmt.Errorf("no endpoint")
