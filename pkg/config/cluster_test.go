@@ -52,3 +52,21 @@ func TestGetClusterProvider(t *testing.T) {
 		require.ErrorContains(t, err, "unknown cluster provider for DockerCluster")
 	})
 }
+
+func TestIsManagedControlPlaneProvider(t *testing.T) {
+	for provider, want := range map[string]bool{
+		AWSManagedClusterKindProvider:   true,
+		AzureManagedClusterKindProvider: true,
+		GCPManagedClusterKindProvider:   true,
+		AWSClusterKindProvider:          false,
+		AzureClusterKindProvider:        false,
+		GCPClusterKindProvider:          false,
+		VSphereClusterKindProvider:      false,
+		VCDClusterKindProvider:          false,
+		ProxmoxClusterKindProvider:      false,
+	} {
+		t.Run(provider, func(t *testing.T) {
+			require.Equal(t, want, IsManagedControlPlaneProvider(provider))
+		})
+	}
+}

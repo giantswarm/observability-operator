@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Ship the API server audit logs of AKS clusters to Loki. When `global.controlPlane.logging.audit.enabled` is set in cluster-aks, Alloy reads the Azure Event Hub that the audit logs are streamed into, using the `<cluster>-audit-eventhub` connection string, and labels them `scrape_job="audit-logs"` as on other providers.
+
 ### Fixed
 
+- Stop rendering the `/var/log/apiserver/audit.log` tail on EKS, AKS and GKE, where the provider runs the API server and no node holds that file.
 - Page only for `severity=page` alerts when `all_pipelines=true` is set, so `notify` and `ticket` alerts with that label no longer reach PagerDuty.
 - Replace the deprecated VPA `updateMode: Auto` with `InPlaceOrRecreate`, which resizes the pod in place when it can and recreates it otherwise.
 

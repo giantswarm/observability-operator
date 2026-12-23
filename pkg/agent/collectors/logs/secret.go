@@ -23,7 +23,7 @@ func Secret(cluster *clusterv1.Cluster) *v1.Secret {
 	}
 }
 
-func (s *Service) GenerateAlloyLogsSecretData(cluster *clusterv1.Cluster, loggingEnabled bool, caBundle string, creds credential.BackendCredentials) (map[string]string, error) {
+func (s *Service) GenerateAlloyLogsSecretData(cluster *clusterv1.Cluster, loggingEnabled bool, caBundle string, creds credential.BackendCredentials, auditEventHub *AuditEventHub) (map[string]string, error) {
 	secrets := map[string]string{}
 
 	if loggingEnabled {
@@ -37,6 +37,10 @@ func (s *Service) GenerateAlloyLogsSecretData(cluster *clusterv1.Cluster, loggin
 		secrets[common.LokiUsernameKey] = auth.Username
 		secrets[common.LokiPasswordKey] = auth.Password
 		secrets[common.LokiRulerAPIURLKey] = fmt.Sprintf(common.LokiBaseURLFormat, s.Config.Cluster.BaseDomain)
+
+		if auditEventHub != nil {
+			secrets[AuditEventHubConnectionStringKey] = auditEventHub.ConnectionString
+		}
 	}
 
 	if caBundle != "" {

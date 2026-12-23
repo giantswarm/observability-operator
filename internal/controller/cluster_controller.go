@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -113,6 +114,7 @@ func SetupClusterReconciler(mgr manager.Manager, cfg config.Config, logger logr.
 	}
 
 	alloyLogsService := &logs.Service{
+		Client:                  managerClient,
 		Config:                  cfg,
 		ConfigurationRepository: agentConfigurationRepository,
 		OrganizationRepository:  organizationRepository,
@@ -187,13 +189,17 @@ func (r *ClusterReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Named("cluster").
 		For(&clusterv1.Cluster{}).
 		// Reconcile all clusters when the CA Secret changes so Alloy picks up CA rotation immediately,
-		// and a cluster when one of its AgentCredential Secrets changes so its agents get the new
-		// username or password without waiting for the periodic resync.
+		// a cluster when one of its AgentCredential Secrets changes so its agents get the new
+		// username or password without waiting for the periodic resync, and an AKS cluster when
+		// ASO writes its audit Event Hub connection string so Alloy starts reading the stream.
 		Watches(&corev1.Secret{},
 			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, object client.Object) []reconcile.Request {
 				if r.Config.Cluster.CASecretName == "" ||
 					object.GetNamespace() != r.Config.Cluster.CASecretNamespace ||
 					object.GetName() != r.Config.Cluster.CASecretName {
+					if requests := mapAuditEventHubSecretToCluster(object); requests != nil {
+						return requests
+					}
 					return mapCredentialSecretToCluster(ctx, mgr.GetClient(), object)
 				}
 				logger := log.FromContext(ctx)
@@ -460,6 +466,16 @@ func (r *ClusterReconciler) reconcileAgentCredentials(ctx context.Context, clust
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// mapAuditEventHubSecretToCluster returns the Cluster named by an audit Event Hub Secret
+// (<cluster>-audit-eventhub, written by ASO for cluster-aks), or nothing for any other Secret.
+func mapAuditEventHubSecretToCluster(secret client.Object) []reconcile.Request {
+	clusterName, ok := strings.CutSuffix(secret.GetName(), logs.AuditEventHubSecretSuffix)
+	if !ok || clusterName == "" {
+		return nil
+	}
+	return []reconcile.Request{{NamespacedName: types.NamespacedName{Namespace: secret.GetNamespace(), Name: clusterName}}}
 }
 
 // mapCredentialSecretToCluster returns the Cluster owning the AgentCredential that owns the given
