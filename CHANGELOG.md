@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.95.1] - 2026-12-23
+
 ### Added
 
 - Emit an `AuditEventHubError` warning Event on the Cluster when the audit logs of an AKS cluster are not shipped because the Event Hub connection string has no valid `Endpoint` or its Secret cannot be read.
@@ -1469,7 +1471,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initialize project and create heartbeat for the installation.
 
-[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.95.0...HEAD
+[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.95.1...HEAD
+[0.95.1]: https://github.com/giantswarm/observability-operator/compare/v0.95.0...v0.95.1
 [0.95.0]: https://github.com/giantswarm/observability-operator/compare/v0.94.0...v0.95.0
 [0.94.0]: https://github.com/giantswarm/observability-operator/compare/v0.93.0...v0.94.0
 [0.93.0]: https://github.com/giantswarm/observability-operator/compare/v0.92.0...v0.93.0
