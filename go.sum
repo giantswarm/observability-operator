@@ -154,10 +154,10 @@ github.com/go-openapi/spec v1.0.4 h1:8fGP2xjBB/EGupD1HSHvrVoqQHv0pOY01sXwtA6Bhyk
 github.com/go-openapi/spec v1.0.4/go.mod h1:GliF1QDqizupZUkuBeP6LvfUPlPBfSBtMvzqVbEhCPM=
 github.com/go-openapi/strfmt v0.28.1 h1:0BmiQ3qsnDDnsXK5hAY5jSd7x6U5Ji13+t8jp6Q9aYU=
 github.com/go-openapi/strfmt v0.28.1/go.mod h1:vquiO0Z4wJNR5McBVTaaMxADkzpNtpkGawPpggerR1A=
-github.com/go-openapi/swag v0.29.2 h1:9n8frkcsuQRA0INU31VbxNxt1zBaHxrHYGEf5BUjFi4=
-github.com/go-openapi/swag v0.29.2/go.mod h1:RkCiX1gCVXWgLOavDXE3ALJrQ/VO2ziiIzOUs3z10xo=
-github.com/go-openapi/swag/cmdutils v0.29.2 h1:cXEzX/nWCODon251f+1HgL75/R4XXML5IZxgLCWMoro=
-github.com/go-openapi/swag/cmdutils v0.29.2/go.mod h1:XziaSVzYqkDvpWXzASfWajw2YvJrLscq610O2XiyqJw=
+github.com/go-openapi/swag v0.30.0 h1:H5HC+RXYvRFm7/jsQUyJ3W9Kc9uKXt8e+8SoFa5Br7A=
+github.com/go-openapi/swag v0.30.0/go.mod h1:5HJDHrOprRGaxyADoS0c0b8nKeb20PiXEYe3LM8topU=
+github.com/go-openapi/swag/cmdutils v0.30.0 h1:LcJPKjgorcB1h2KcXrrzitr9JqV+p0WSfG0Z/cczhJ0=
+github.com/go-openapi/swag/cmdutils v0.30.0/go.mod h1:XziaSVzYqkDvpWXzASfWajw2YvJrLscq610O2XiyqJw=
 github.com/go-openapi/swag/conv v0.30.1 h1:jH9/+RgjTbRnQ71gJ2pPC5sun4Kx6m9vDYMHRKNNRE0=
 github.com/go-openapi/swag/conv v0.30.1/go.mod h1:IuUFczvgMTjP0CZAMjlxcpVlKOx8GLOg8kYyTCeA724=
 github.com/go-openapi/swag/fileutils v0.30.1 h1:HCu1lEY2p1OCSC19OLZs+f9+3ErS5tpNr+SUl7Qh2yA=
@@ -170,8 +170,8 @@ github.com/go-openapi/swag/loading v0.30.1 h1:u/tGF5FqCZc0EFqJ2eErntZTbZfksb+Riy
 github.com/go-openapi/swag/loading v0.30.1/go.mod h1:RBMd7TZUAoOF1rzNksRPEDIUpjUMDBBnLnMHVozYGsQ=
 github.com/go-openapi/swag/mangling v0.30.1 h1:vkes9Di1cHdNVv+WoMSXoPXysck5LVAyzBA8+FGPD74=
 github.com/go-openapi/swag/mangling v0.30.1/go.mod h1:bYI7uTKciJOhmEL2LfL0bTtM9Ta/8xuHm1VfqGwTiX0=
-github.com/go-openapi/swag/netutils v0.29.2 h1:dBli6jyUa93sDS/XYWShJzf4+nnVfFKfvY9SLUaUzB8=
-github.com/go-openapi/swag/netutils v0.29.2/go.mod h1:1pM6Xg/Um8E1eps3umWl8Hme3ByWXOtHsvFC0CULHUE=
+github.com/go-openapi/swag/netutils v0.30.0 h1:5h//dYpp48RWvq5ZwXOCGA9xrt6H3YB3bdZOM+DENTg=
+github.com/go-openapi/swag/netutils v0.30.0/go.mod h1:mHaYIvibaeWslXd6wTmzQeRW3Lerfp2LEarjeVYTUMo=
 github.com/go-openapi/swag/pools v0.30.1 h1:00ZEaej3/9N4/srlMFUwYBONKjMXTQ0PmLf5VpU9z0c=
 github.com/go-openapi/swag/pools v0.30.1/go.mod h1:aerMtbNdZjcmPcZpAWMcxbmfGYyUSEoqbXcmzbcBe34=
 github.com/go-openapi/swag/stringutils v0.30.1 h1:uqJyhVENmZOlOvFZgR7ansPJulaOEWH2ijr4HzNMNag=
@@ -237,8 +237,8 @@ github.com/grafana/dskit v0.0.0-20261020024919-08fe193cb625 h1:110q94I4JpWGj6Rrb
 github.com/grafana/dskit v0.0.0-20261020024919-08fe193cb625/go.mod h1:nQfsT41DI2m4MbDhgwm7aGK/krVLCZnra3LKnS0tzrs=
 github.com/grafana/gomemcache v0.0.0-20260728143316-9448343bd654 h1:d04mpP3+tVfBec0NkKKASCnzps5xfd8UY5gBoVFOba0=
 github.com/grafana/gomemcache v0.0.0-20260728143316-9448343bd654/go.mod h1:j/s0jkda4UXTemDs7Pgw/vMT06alWc42CHisvYac0qw=
-github.com/grafana/grafana-openapi-client-go v0.0.0-20261214112838-780461d5d123 h1:Ia40U1nVqCFf4J7juGGbAuA9PAinXpgrA0Mv7htEROw=
-github.com/grafana/grafana-openapi-client-go v0.0.0-20261214112838-780461d5d123/go.mod h1:LrWbXVumbcipZp3sxlFcjI6PbG6J0cbDRgpGTU/xIKw=
+github.com/grafana/grafana-openapi-client-go v0.0.0-20261218130331-7b8a66d1106c h1:fPpQK4Z+O4I0p9ONnkyval3Y/lX1YaQRylRfc4DBxDQ=
+github.com/grafana/grafana-openapi-client-go v0.0.0-20261218130331-7b8a66d1106c/go.mod h1:g/IyfMVHvcePFZBQPwgsUeqjr4JUBM6G8ptHyuWW95I=
 github.com/grafana/jsonparser v0.0.0-20250909130937-5f438463be34 h1:sQ4hElLT1o+YcyfAF10AGW7nNwFuQvc2NU7qLZ6UhFc=
 github.com/grafana/jsonparser v0.0.0-20250909130937-5f438463be34/go.mod h1:796sq+UcONnSlzA3RtlBZ+b/hrerkZXiEmO8oMjyRwY=
 github.com/grafana/loki/pkg/push v0.0.0-20250630054201-94c0ba7b0952 h1:rLzoJGDnoXsZV2j/2atL6OVk9AHluTbDOD8Ls9trtIA=
