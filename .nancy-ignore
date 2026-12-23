@@ -15,8 +15,7 @@ CVE-2026-78669 until=2026-12-20
 CVE-2026-97032 until=2026-12-20
 CVE-2026-78663 until=2026-12-20
 
-# pkg:golang/github.com/hashicorp/consul/api@v1.34.4
-CVE-2026-115804 until=2026-12-20
+CVE-2026-115804 until=2027-03-21 # github.com/hashicorp/consul/api@v1.35.0 since=2026-10-31 - Consul server bug, fixed in Consul 2.1.0; the api client module has no fix (v1.35.1 is still flagged) and is not affected
 
 # pkg:golang/github.com/prometheus/prometheus@v0.315.1
 # No fixed release exists yet (v0.315.1 is the latest module version).

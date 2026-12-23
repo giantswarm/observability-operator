@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Page only for `severity=page` alerts when `all_pipelines=true` is set, so `notify` and `ticket` alerts with that label no longer reach PagerDuty.
+- Replace the deprecated VPA `updateMode: Auto` with `InPlaceOrRecreate`, which resizes the pod in place when it can and recreates it otherwise.
 
 ## [0.94.0] - 2026-12-16
 
