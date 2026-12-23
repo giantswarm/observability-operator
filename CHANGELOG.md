@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.95.0] - 2026-12-23
+
 ### Added
 
 - Ship the API server audit logs of AKS clusters to Loki. When `global.controlPlane.logging.audit.enabled` is set in cluster-aks, Alloy reads the Azure Event Hub that the audit logs are streamed into, using the `<cluster>-audit-eventhub` connection string, and labels them `scrape_job="audit-logs"` as on other providers.
@@ -1459,7 +1461,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initialize project and create heartbeat for the installation.
 
-[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.94.0...HEAD
+[Unreleased]: https://github.com/giantswarm/observability-operator/compare/v0.95.0...HEAD
+[0.95.0]: https://github.com/giantswarm/observability-operator/compare/v0.94.0...v0.95.0
 [0.94.0]: https://github.com/giantswarm/observability-operator/compare/v0.93.0...v0.94.0
 [0.93.0]: https://github.com/giantswarm/observability-operator/compare/v0.92.0...v0.93.0
 [0.92.0]: https://github.com/giantswarm/observability-operator/compare/v0.91.0...v0.92.0
