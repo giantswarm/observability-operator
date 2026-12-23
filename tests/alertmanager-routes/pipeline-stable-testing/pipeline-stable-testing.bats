@@ -9,9 +9,20 @@ load ../helper.bash
   assert_line --partial pagerduty-foo
 }
 
-@test "alerts with all_pipelines=true are delivered to PagerDuty" {
-  run amtool team=foo all_pipelines=true
+@test "paging alerts with all_pipelines=true are delivered to PagerDuty" {
+  run amtool team=foo severity=page all_pipelines=true
   assert_line --partial pagerduty-foo
+}
+
+@test "notify and ticket alerts with all_pipelines=true are NOT delivered to PagerDuty" {
+  for severity in notify ticket; do
+    run amtool team=foo severity=$severity all_pipelines=true
+    assert_success
+    refute_line --partial pagerduty-
+    run amtool team=foo severity=$severity all_pipelines=true cancel_if_outside_working_hours=true
+    assert_success
+    refute_line --partial pagerduty-
+  done
 }
 
 @test "aliased team paging alerts with pipeline=stable-testing are delivered to PagerDuty" {
