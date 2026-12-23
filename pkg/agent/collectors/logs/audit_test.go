@@ -19,6 +19,8 @@ import (
 
 const (
 	testNamespace        = "org-test"
+	testBaseDomain       = "test.gigantic.io"
+	testEventHubEndpoint = "test-cluster-audit.servicebus.windows.net:9093"
 	testConnectionString = "Endpoint=sb://test-cluster-audit.servicebus.windows.net/;SharedAccessKeyName=audit;SharedAccessKey=c2VjcmV0"
 )
 
@@ -44,9 +46,19 @@ func TestReadAuditEventHub(t *testing.T) {
 			provider: config.AzureManagedClusterKindProvider,
 			objects:  []client.Object{auditSecret(map[string][]byte{auditEventHubSecretKey: []byte(testConnectionString)})},
 			want: &AuditEventHub{
-				Namespace:        "test-cluster-audit.servicebus.windows.net:9093",
+				Namespace:        testEventHubEndpoint,
 				Name:             auditEventHubName,
 				ConnectionString: testConnectionString,
+			},
+		},
+		{
+			name:     "AKS with the connection string of a rule scoped to the event hub",
+			provider: config.AzureManagedClusterKindProvider,
+			objects:  []client.Object{auditSecret(map[string][]byte{auditEventHubSecretKey: []byte(testConnectionString + ";EntityPath=audit")})},
+			want: &AuditEventHub{
+				Namespace:        testEventHubEndpoint,
+				Name:             auditEventHubName,
+				ConnectionString: testConnectionString + ";EntityPath=audit",
 			},
 		},
 		{
@@ -93,7 +105,7 @@ func TestGenerateAlloyLogsSecretDataAuditEventHub(t *testing.T) {
 	creds := credential.BackendCredentials{
 		observabilityv1alpha1.CredentialBackendLogs: credential.BasicAuth{Username: "user", Password: "pass"},
 	}
-	service := &Service{Config: config.Config{Cluster: config.ClusterConfig{BaseDomain: "test.gigantic.io"}}}
+	service := &Service{Config: config.Config{Cluster: config.ClusterConfig{BaseDomain: testBaseDomain}}}
 	hub := &AuditEventHub{Namespace: "ns:9093", Name: auditEventHubName, ConnectionString: testConnectionString}
 
 	data, err := service.GenerateAlloyLogsSecretData(cluster, true, "", creds, hub)

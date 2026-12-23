@@ -2,6 +2,7 @@ package logs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -81,7 +82,9 @@ func ReadAuditEventHub(ctx context.Context, c client.Reader, cluster *clusterv1.
 
 // eventHubKafkaEndpoint returns the Kafka endpoint (HOST:9093) of the Event Hubs namespace named
 // in the Endpoint field of a connection string such as
-// "Endpoint=sb://ns.servicebus.windows.net/;SharedAccessKeyName=audit;SharedAccessKey=...".
+// "Endpoint=sb://ns.servicebus.windows.net/;SharedAccessKeyName=audit;SharedAccessKey=...". The
+// string of a rule scoped to one Event Hub also has an EntityPath field, which is not needed here.
+// Errors never contain any part of the connection string.
 func eventHubKafkaEndpoint(connectionString string) (string, error) {
 	for field := range strings.SplitSeq(connectionString, ";") {
 		name, value, ok := strings.Cut(strings.TrimSpace(field), "=")
@@ -90,7 +93,8 @@ func eventHubKafkaEndpoint(connectionString string) (string, error) {
 		}
 		endpoint, err := url.Parse(value)
 		if err != nil {
-			return "", fmt.Errorf("failed to parse endpoint: %w", err)
+			// The parse error quotes its input, which can hold the key when the string is malformed.
+			return "", errors.New("endpoint is not a valid URL")
 		}
 		if endpoint.Hostname() == "" {
 			return "", fmt.Errorf("endpoint has no host")

@@ -439,7 +439,7 @@ func TestGenerateAlloyLogsConfig(t *testing.T) {
 			observabilityBundleVersion: semver.MustParse("2.4.0"),
 			loggingEnabled:             true,
 			auditEventHub: &AuditEventHub{
-				Namespace:        "test-cluster-audit.servicebus.windows.net:9093",
+				Namespace:        testEventHubEndpoint,
 				Name:             auditEventHubName,
 				ConnectionString: "must-not-appear-in-the-configmap",
 			},
@@ -505,7 +505,7 @@ func TestGenerateAlloyLogsConfig(t *testing.T) {
 			// Create service with test configuration
 			cfg := config.Config{
 				Cluster: config.ClusterConfig{
-					BaseDomain: "test.gigantic.io",
+					BaseDomain: testBaseDomain,
 					Name:       managementClusterName,
 				},
 				Logging: config.LoggingConfig{

@@ -6,6 +6,7 @@ import (
 
 	"github.com/blang/semver/v4"
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
+	"sigs.k8s.io/cluster-api/util/record"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
@@ -20,6 +21,10 @@ import (
 const (
 	ConfigMapName = "logging-config"
 	SecretName    = "logging-secret"
+
+	// AuditEventHubErrorReason is the reason of the Event on a Cluster whose audit Event Hub
+	// cannot be read.
+	AuditEventHubErrorReason = "AuditEventHubError"
 )
 
 // Version constraints that control feature availability based on observability bundle version
@@ -65,6 +70,7 @@ func (s *Service) ReconcileCreate(ctx context.Context, cluster *clusterv1.Cluste
 		if err != nil {
 			// Audit logs must not hold back the rest of the logs config, such as a credential rotation.
 			logger.Error(err, "alloy-logs-service - skipping audit logs from the event hub")
+			record.Warnf(cluster, AuditEventHubErrorReason, "API server audit logs are not shipped to Loki: %v", err)
 			auditEventHub = nil
 		}
 	}

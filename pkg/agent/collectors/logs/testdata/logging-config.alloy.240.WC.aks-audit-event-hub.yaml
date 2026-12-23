@@ -257,7 +257,8 @@ alloy:
         }
         // On AKS the API server runs on Azure's infrastructure, so no node holds its audit log.
         // cluster-aks streams it into an Azure Event Hub instead, which Alloy reads over Kafka.
-        // Every alloy-logs pod joins the same consumer group, so each record is read once.
+        // The alloy-logs pods share one consumer group, so they split the records between them. Delivery
+        // is at least once: when a pod joins or leaves, records not yet committed are read again.
         loki.source.azure_event_hubs "kubernetes_audit" {
           fully_qualified_namespace = "test-cluster-audit.servicebus.windows.net:9093"
           event_hubs                = ["audit"]

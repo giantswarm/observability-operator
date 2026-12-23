@@ -80,6 +80,12 @@ On EKS, AKS and GKE the provider runs the API server, so no node holds that file
 
 On AKS the audit logs reach Loki through an Azure Event Hub instead. Set `global.controlPlane.logging.audit.enabled` to `true` in the cluster's cluster-aks values. cluster-aks then creates the Event Hub, streams the `kube-audit-admin` category into it, and has ASO write the connection string to the `<cluster-name>-audit-eventhub` Secret next to the Cluster. When that Secret exists, the operator copies the connection string into the Alloy-Logs Secret and Alloy-Logs reads the `audit` Event Hub with `loki.source.azure_event_hubs` over the Kafka endpoint, port 9093. The workload cluster needs outbound access to `<namespace>.servicebus.windows.net:9093`. The lines carry the same `scrape_job="audit-logs"` label as on other providers, and the time Alloy read them: on its first start Alloy reads every record the Event Hub still retains (7 days by default), so use the timestamps inside the audit event for when a request happened.
 
+Delivery is at least once. When a node joins or leaves the cluster, Alloy-Logs can read some records again, so Loki can hold duplicate audit lines. The `auditID` and `stage` fields of the audit event identify a duplicate.
+
+If the Secret holds an invalid connection string, the operator leaves out the Event Hub, keeps the rest of the logs configuration up to date, and emits a warning Event with the reason `AuditEventHubError` on the Cluster.
+
+Older cluster-aks versions wrote a connection string with Manage and Send rights to the Secret; newer ones write a Listen-only one. On a cluster that already ships audit logs, delete the `<cluster-name>-audit-eventhub` Secret once after the cluster-aks upgrade so ASO writes the new one, then rotate the keys of the `audit` authorization rule on the Event Hubs namespace, because the old string was copied into the workload cluster.
+
 EKS clusters do not ship API server audit logs to Loki yet.
 
 ## KEDA namespace
