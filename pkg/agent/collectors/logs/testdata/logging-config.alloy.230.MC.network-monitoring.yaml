@@ -440,6 +440,24 @@ podLogs:
     selector: {}
     namespaceSelector: {}
     relabelings:
+    # Skip the pods in phase Succeeded or Failed, which a graceful node shutdown
+    # or an eviction leaves behind until they are deleted. Their containers never
+    # restart, but Alloy keeps re-tailing them and re-sends their last lines.
+    # Loki rejects those lines as too old 7 days later. Pods of Jobs stay:
+    # Alloy stops tailing them itself once their logs are read.
+    - action: replace
+      sourceLabels: ["__meta_kubernetes_pod_phase"]
+      regex: "Succeeded|Failed"
+      targetLabel: "__tmp_terminated"
+      replacement: "true"
+    - action: replace
+      sourceLabels: ["__meta_kubernetes_pod_controller_kind"]
+      regex: "Job"
+      targetLabel: "__tmp_terminated"
+      replacement: "false"
+    - action: drop
+      sourceLabels: ["__tmp_terminated"]
+      regex: "true"
     - action: replace
       targetLabel: "giantswarm_observability_tenant"
       replacement: giantswarm
