@@ -72,6 +72,10 @@ All keys are mandatory. Alloy fails to load its configuration if a key is absent
 
 Alloy removes leading and trailing whitespace from all values except the password, which stays a secret. Make sure the password has no trailing newline. Use `stringData` in the Secret manifest, or `kubectl create secret generic --from-literal`, to prevent this.
 
+## Pod logs
+
+Alloy-Logs reads the logs of the pods that its `PodLogs` resources select. It skips the pods in phase `Succeeded` or `Failed` that no Job owns. A graceful node shutdown or an eviction leaves such pods behind until they are deleted. Their containers never restart, so they write no new lines. Pods of Jobs stay selected: Alloy stops reading them itself once their logs are read.
+
 ## API server audit logs
 
 On providers that run their own control plane nodes, Alloy-Logs tails `/var/log/apiserver/audit.log` on every node and labels the lines `scrape_job="audit-logs"`.

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Stop re-sending the old log lines of pods in phase `Succeeded` or `Failed` that no Job owns.
+
 ## [0.95.1] - 2026-12-23
 
 ### Added

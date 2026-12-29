@@ -214,6 +214,27 @@ verticalPodAutoscaler:
       maxAllowed:
         memory: 1Gi
 
+{{- define "dropTerminatedPods" }}
+    # Skip the pods in phase Succeeded or Failed, which a graceful node shutdown
+    # or an eviction leaves behind until they are deleted. Their containers never
+    # restart, but Alloy keeps re-tailing them and re-sends their last lines.
+    # Loki rejects those lines as too old 7 days later. Pods of Jobs stay:
+    # Alloy stops tailing them itself once their logs are read.
+    - action: replace
+      sourceLabels: ["__meta_kubernetes_pod_phase"]
+      regex: "Succeeded|Failed"
+      targetLabel: "__tmp_terminated"
+      replacement: "true"
+    - action: replace
+      sourceLabels: ["__meta_kubernetes_pod_controller_kind"]
+      regex: "Job"
+      targetLabel: "__tmp_terminated"
+      replacement: "false"
+    - action: drop
+      sourceLabels: ["__tmp_terminated"]
+      regex: "true"
+{{- end }}
+
 {{- if .LoggingEnabled }}
 {{- if .IsWorkloadCluster }}
 {{- if gt (len (.DefaultWorkloadClusterNamespaces | join ",")) 0 }}
@@ -231,6 +252,7 @@ podLogs:
         - {{ . }}
         {{- end }}
     relabelings:
+    {{- template "dropTerminatedPods" }}
     - action: replace
       targetLabel: "giantswarm_observability_tenant"
       replacement: {{ .DefaultWriteTenant }}
@@ -259,6 +281,7 @@ podLogs:
         - {{ . }}
         {{- end }}
     relabelings:
+    {{- template "dropTerminatedPods" }}
     - action: replace
       sourceLabels: ["__meta_kubernetes_pod_label_observability_giantswarm_io_tenant"]
       targetLabel: "giantswarm_observability_tenant"
@@ -280,6 +303,7 @@ podLogs:
     selector: {}
     namespaceSelector: {}
     relabelings:
+    {{- template "dropTerminatedPods" }}
     - action: replace
       targetLabel: "giantswarm_observability_tenant"
       replacement: {{ .DefaultWriteTenant }}
